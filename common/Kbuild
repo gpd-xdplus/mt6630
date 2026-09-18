@@ -1,0 +1,35 @@
+ccflags-y += -DMT6630 -DMERGE_INTERFACE_SUPPORT -DMTK_WCN_COMBO_CHIP_SUPPORT \
+	-DMTK_WCN_REMOVE_KERNEL_MODULE -DCONFIG_MTK_WCN_ARM64 -DWMT_IDC_SUPPORT=0 \
+	-DMTK_WCN_WMT_STP_EXP_SYMBOL_ABSTRACT -DWMT_PLAT_ALPS=1 \
+	-DWMT_UART_RX_MODE_WORK=0 -DWMT_SDIO_MODE=1 -DCFG_WMT_READ_EFUSE_VCN33 \
+	-DWMT_CREATE_NODE_DYNAMIC=1 -DMTK_WCN_WLAN_GEN3 \
+	-DCONFIG_MTK_COMBO_CHIP_MT6630=1 -DCONFIG_MTK_COMBO_COMM_SDIO=1 \
+	-DCONFIG_MTK_COMBO_WIFI=1 -DCONFIG_MTK_COMBO_CHIP=\"MT6630\"
+ccflags-y += -I$(src)/../compat -I$(src)/common_main/linux/include \
+	-I$(src)/common_main/core/include -I$(src)/common_main/include \
+	-I$(src)/common_detect -I$(src)/common_detect/drv_init/inc
+ccflags-y += -Wno-error -include $(src)/../compat/xd612_compat.h
+
+obj-m += mtk_wmt.o
+mtk_wmt-y := \
+	common_detect/mtk_wcn_stub_alps.o common_detect/wmt_gpio.o \
+	common_detect/wmt_detect.o common_detect/sdio_detect.o \
+	common_detect/wmt_detect_pwr.o \
+	common_detect/drv_init/conn_drv_init.o \
+	common_detect/drv_init/common_drv_init.o \
+	common_main/core/wmt_core.o common_main/core/wmt_ctrl.o \
+	common_main/core/wmt_func.o common_main/core/wmt_lib.o \
+	common_main/core/wmt_conf.o common_main/core/wmt_exp.o \
+	common_main/core/wmt_ic_6630.o common_main/core/wmt_ic_6620.o \
+	common_main/core/wmt_ic_6628.o common_main/core/wmt_ic_6632.o \
+	common_main/core/wmt_ic_soc.o common_main/linux/stp_dbg_soc.o xd612_stubs.o \
+	common_main/core/stp_exp.o common_main/core/stp_core.o \
+	common_main/core/psm_core.o common_main/core/btm_core.o \
+	common_main/linux/osal.o common_main/linux/hif_sdio.o \
+	common_main/linux/stp_sdio.o common_main/linux/stp_dbg.o \
+	common_main/linux/wmt_dbg.o common_main/linux/wmt_dev.o \
+	common_main/linux/bgw_desense.o \
+	common_main/linux/stp_dbg_combo.o \
+	common_main/platform/alps/mtk_wcn_cmb_hw.o \
+	common_main/platform/alps/wmt_plat_alps.o \
+	common_main/platform/alps/wmt_plat_stub.o
