@@ -912,7 +912,7 @@ VOID kalP2PIndicateScanDone(IN P_GLUE_INFO_T prGlueInfo, IN UINT_8 ucRoleIndex, 
 			/* report all queued beacon/probe response frames  to upper layer */
 			scanReportBss2Cfg80211(prGlueInfo->prAdapter, BSS_TYPE_P2P_DEVICE, NULL);
 
-			cfg80211_scan_done(prScanRequest, fgIsAbort);
+			xd_cfg80211_scan_done(prScanRequest, fgIsAbort);
 		}
 
 	} while (FALSE);
@@ -1097,7 +1097,7 @@ kalP2PGCIndicateConnectionStatus(IN P_GLUE_INFO_T prGlueInfo,
 			/* Disconnect, what if u2StatusReason == 0? */
 			cfg80211_disconnected(prGlueP2pInfo->aprRoleHandler[ucRoleIndex],
 						/* struct net_device * dev, */
-					      u2StatusReason, pucRxIEBuf, u2RxIELen, GFP_KERNEL);
+					      u2StatusReason, pucRxIEBuf, u2RxIELen, false, GFP_KERNEL);
 		}
 
 	} while (FALSE);

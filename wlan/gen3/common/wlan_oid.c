@@ -34,7 +34,6 @@
 #include "mgmt/rsn.h"
 #include "gl_wext.h"
 #include "debug.h"
-#include <stddef.h>
 
 #ifdef FW_CFG_SUPPORT
 #include "fwcfg.h"
@@ -407,7 +406,7 @@ wlanoidQueryBssidList(IN P_ADAPTER_T prAdapter,
 
 	prGlueInfo = prAdapter->prGlueInfo;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in qeury BSSID list! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -494,7 +493,7 @@ wlanoidSetBssidListScan(IN P_ADAPTER_T prAdapter,
 
 	DEBUGFUNC("wlanoidSetBssidListScan()");
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set BSSID list scan! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -569,7 +568,7 @@ wlanoidSetBssidListScanExt(IN P_ADAPTER_T prAdapter,
 
 	DEBUGFUNC("wlanoidSetBssidListScanExt()");
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, ERROR,
 		       "Fail in set BSSID list scan! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -754,7 +753,7 @@ wlanoidSetBssidListScanAdv(IN P_ADAPTER_T prAdapter,
 
 	DEBUGFUNC("wlanoidSetBssidListScanAdv()");
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set BSSID list scan! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -870,7 +869,7 @@ wlanoidSetBssid(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4Set
 	if (u4SetBufferLen != MAC_ADDR_LEN) {
 		*pu4SetInfoLen = MAC_ADDR_LEN;
 		return WLAN_STATUS_INVALID_LENGTH;
-	} else if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	} else if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail in set ssid! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -978,7 +977,7 @@ wlanoidSetSsid(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4SetB
 
 	if (u4SetBufferLen < sizeof(PARAM_SSID_T) || u4SetBufferLen > sizeof(PARAM_SSID_T))
 		return WLAN_STATUS_INVALID_LENGTH;
-	else if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	else if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail in set ssid! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -1120,7 +1119,7 @@ wlanoidSetConnect(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4S
 
 	if (u4SetBufferLen != sizeof(PARAM_CONNECT_T))
 		return WLAN_STATUS_INVALID_LENGTH;
-	else if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	else if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail in set ssid! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -1407,7 +1406,7 @@ wlanoidSetInfrastructureMode(IN P_ADAPTER_T prAdapter,
 
 	*pu4SetInfoLen = sizeof(ENUM_PARAM_OP_MODE_T);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set infrastructure mode! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -1600,7 +1599,7 @@ wlanoidSetAuthMode(IN P_ADAPTER_T prAdapter,
 	/* return WLAN_STATUS_SUCCESS; */
 	/* } */
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set Authentication mode! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -1832,7 +1831,7 @@ wlanoidSetPrivacyFilter(IN P_ADAPTER_T prAdapter,
 	if (u4SetBufferLen < sizeof(ENUM_PARAM_PRIVACY_FILTER_T))
 		return WLAN_STATUS_INVALID_LENGTH;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set Authentication mode! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -1896,7 +1895,7 @@ wlanoidSetReloadDefaults(IN P_ADAPTER_T prAdapter,
 	/* return WLAN_STATUS_SUCCESS; */
 	/* } */
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set Reload default! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -2037,7 +2036,7 @@ wlanoidSetAddWep(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4Se
 	ASSERT(pvSetBuffer);
 	ASSERT(pu4SetInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail in set add WEP! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -2152,7 +2151,7 @@ wlanoidSetRemoveWep(IN P_ADAPTER_T prAdapter,
 	DBGLOG(OID, INFO, "Set: Dump PARAM_KEY_INDEX content\n");
 	DBGLOG(OID, INFO, "Index : 0x%08lx\n", u4KeyId);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set remove WEP! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -2232,7 +2231,7 @@ wlanoidSetAddKey(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4Se
 
 	DBGLOG(RSN, TRACE, "wlanoidSetAddKey\n");
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail in set add key! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -2705,7 +2704,7 @@ wlanoidSetRemoveKey(IN P_ADAPTER_T prAdapter,
 	if (u4SetBufferLen < sizeof(PARAM_REMOVE_KEY_T))
 		return WLAN_STATUS_INVALID_LENGTH;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set remove key! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -2952,7 +2951,7 @@ wlanoidSetEncryptionStatus(IN P_ADAPTER_T prAdapter,
 	/* return WLAN_STATUS_SUCCESS; */
 	/* } */
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set encryption status! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -3878,7 +3877,7 @@ wlanoidQueryRcvError(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -3945,7 +3944,7 @@ wlanoidQueryRcvNoBuffer(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -4010,7 +4009,7 @@ wlanoidQueryRcvCrcError(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -4075,7 +4074,7 @@ wlanoidQueryStatistics(IN P_ADAPTER_T prAdapter,
 
 	*pu4QueryInfoLen = sizeof(PARAM_802_11_STATISTICS_STRUCT_T);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -4145,7 +4144,7 @@ wlanoidQueryBugReport(IN P_ADAPTER_T prAdapter,
 
 	*pu4QueryInfoLen = sizeof(EVENT_BUG_REPORT_T);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 			   "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 			   prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -5496,7 +5495,7 @@ wlanoidQueryXmitOk(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -5562,7 +5561,7 @@ wlanoidQueryRcvOk(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -5628,7 +5627,7 @@ wlanoidQueryXmitError(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -5693,7 +5692,7 @@ wlanoidQueryXmitOneCollision(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -5762,7 +5761,7 @@ wlanoidQueryXmitMoreCollisions(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -5827,7 +5826,7 @@ wlanoidQueryXmitMaxCollisions(IN P_ADAPTER_T prAdapter,
 		ASSERT(pvQueryBuffer);
 	ASSERT(pu4QueryInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in query receive error! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -5989,7 +5988,7 @@ wlanoidSetMulticastList(IN P_ADAPTER_T prAdapter,
 	if (u4SetBufferLen)
 		ASSERT(pvSetBuffer);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set multicast list! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -6052,7 +6051,7 @@ wlanoidSetCurrentPacketFilter(IN P_ADAPTER_T prAdapter,
 
 	DBGLOG(OID, TRACE, "New packet filter: %#08x\n", u4NewPacketFilter);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set current packet filter! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -6458,7 +6457,7 @@ wlanoidSetDisassociate(IN P_ADAPTER_T prAdapter,
 
 	*pu4SetInfoLen = 0;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set disassociate! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -7984,7 +7983,7 @@ wlanoidSetWapiKey(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4S
 	ASSERT(pvSetBuffer);
 	ASSERT(pu4SetInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set add key! (Adapter not ready). ACPI=D%d, Radio=%d\r\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -9229,7 +9228,7 @@ wlanoidSetBT(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4SetBuf
 		return WLAN_STATUS_INVALID_LENGTH;
 	}
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail to set BT profile because of ACPI_D3\n");
 		return WLAN_STATUS_ADAPTER_NOT_READY;
 	}
@@ -9360,7 +9359,7 @@ wlanoidSetBtSingleAntenna(IN P_ADAPTER_T prAdapter,
 	if (IS_ARB_IN_RFTEST_STATE(prAdapter))
 		return WLAN_STATUS_SUCCESS;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail to set antenna because of ACPI_D3\n");
 		return WLAN_STATUS_ADAPTER_NOT_READY;
 	}
@@ -9434,7 +9433,7 @@ wlanoidSetPta(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4SetBu
 	if (IS_ARB_IN_RFTEST_STATE(prAdapter))
 		return WLAN_STATUS_SUCCESS;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail to set BT setting because of ACPI_D3\n");
 		return WLAN_STATUS_ADAPTER_NOT_READY;
 	}
@@ -9740,7 +9739,7 @@ wlanoidSetDefaultKey(IN P_ADAPTER_T prAdapter,
 	ASSERT(pvSetBuffer);
 	ASSERT(pu4SetInfoLen);
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN, "Fail in set add key! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -9895,7 +9894,7 @@ wlanoidSetStartSchedScan(IN P_ADAPTER_T prAdapter,
 
 	DEBUGFUNC("wlanoidSetStartSchedScan()");
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(OID, WARN,
 		       "Fail in set scheduled scan! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
@@ -10333,7 +10332,7 @@ wlanoidSetGSCNAction(IN P_ADAPTER_T prAdapter,
 {
 	P_CMD_SET_PSCAN_ENABLE prCmdPscnAction;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(SCN, ERROR, "Adapter not ready: ACPI=%d, Radio=%d\n",
 				   prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -10399,7 +10398,7 @@ wlanoidSetGSCNParam(IN P_ADAPTER_T prAdapter,
 {
 	P_PARAM_WIFI_GSCAN_CMD_PARAMS prCmdGscnParam;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(SCN, ERROR, "Adapter not ready: ACPI=%d, Radio=%d\n",
 				   prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -10459,7 +10458,7 @@ wlanoidSetGSCNConfig(IN P_ADAPTER_T prAdapter,
 	P_PARAM_WIFI_GSCAN_CMD_PARAMS prCmdGscnConfigParam;
 	CMD_GSCN_SCN_COFIG_T rCmdGscnConfig;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(SCN, ERROR, "Adapter not ready: ACPI=%d, Radio=%d\n",
 				   prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
@@ -10522,7 +10521,7 @@ wlanoidGetGSCNResult(IN P_ADAPTER_T prAdapter,
 	P_PARAM_WIFI_GSCAN_GET_RESULT_PARAMS prGetGscnScnResultParm;
 	CMD_GET_GSCAN_RESULT_T rGetGscnScnResultCmd;
 
-	if (prAdapter->rAcpiState == ACPI_STATE_D3) {
+	if (prAdapter->rAcpiState == WLAN_ACPI_STATE_D3) {
 		DBGLOG(SCN, ERROR, "Adapter not ready: ACPI=%d, Radio=%d\n",
 				   prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;

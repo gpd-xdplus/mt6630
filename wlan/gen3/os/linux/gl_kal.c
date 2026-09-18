@@ -100,7 +100,6 @@ BOOLEAN wlan_fb_power_down = FALSE;
 static struct file *filp;
 static uid_t orgfsuid;
 static gid_t orgfsgid;
-static mm_segment_t orgfs;
 
 static PUINT_8 apucFwPath[] = {
 	(PUINT_8) "/storage/sdcard0/",
@@ -188,8 +187,6 @@ WLAN_STATUS kalFirmwareOpen(IN P_GLUE_INFO_T prGlueInfo)
 
 	ASSERT(prGlueInfo);
 
-	orgfs = get_fs();
-	set_fs(get_ds());
 
 	/* Get FW name table */
 	if (ucMaxEcoVer < ucCurEcoVer)
@@ -247,7 +244,6 @@ WLAN_STATUS kalFirmwareOpen(IN P_GLUE_INFO_T prGlueInfo)
 
 error_open:
 	/* restore */
-	set_fs(orgfs);
 	cred->fsuid.val = orgfsuid;
 	cred->fsgid.val = orgfsgid;
 	put_cred(cred);
@@ -275,7 +271,6 @@ WLAN_STATUS kalFirmwareClose(IN P_GLUE_INFO_T prGlueInfo)
 		filp_close(filp, NULL);
 
 		/* restore */
-		set_fs(orgfs);
 		{
 			struct cred *cred = (struct cred *)get_current_cred();
 
@@ -310,11 +305,12 @@ WLAN_STATUS kalFirmwareLoad(IN P_GLUE_INFO_T prGlueInfo, OUT PVOID prBuf, IN UIN
 	/* l = filp->f_path.dentry->d_inode->i_size; */
 
 	/* the object must have a read method */
-	if ((filp == NULL) || IS_ERR(filp) || (filp->f_op == NULL) || (filp->f_op->read == NULL)) {
+	if ((filp == NULL) || IS_ERR(filp)) {
 		goto error_read;
 	} else {
-		filp->f_pos = u4Offset;
-		*pu4Size = filp->f_op->read(filp, prBuf, *pu4Size, &filp->f_pos);
+		loff_t pos = u4Offset;
+
+		*pu4Size = kernel_read(filp, prBuf, *pu4Size, &pos);
 	}
 
 	return WLAN_STATUS_SUCCESS;
@@ -895,7 +891,6 @@ WLAN_STATUS kalRxIndicateOnePkt(IN P_GLUE_INFO_T prGlueInfo, IN PVOID pvPkt)
 	}
 #endif
 	STATS_RX_PKT_INFO_DISPLAY(prSkb->data);
-	prNetDev->last_rx = jiffies;
 #if CFG_SUPPORT_SNIFFER
 	if (prGlueInfo->fgIsEnableMon) {
 		skb_reset_mac_header(prSkb);
@@ -918,7 +913,7 @@ WLAN_STATUS kalRxIndicateOnePkt(IN P_GLUE_INFO_T prGlueInfo, IN PVOID pvPkt)
 		DBGLOG_MEM32(RX, ERROR, (PUINT_32) prSkb->data, prSkb->len);
 	}
 	if (!in_interrupt())
-		netif_rx_ni(prSkb);	/* only in non-interrupt context */
+		netif_rx(prSkb);	/* only in non-interrupt context */
 	else
 		netif_rx(prSkb);
 
@@ -1048,11 +1043,15 @@ kalIndicateStatusAndComplete(IN P_GLUE_INFO_T prGlueInfo, IN WLAN_STATUS eStatus
 
 			/* CFG80211 Indication */
 			if (eStatus == WLAN_STATUS_ROAM_OUT_FIND_BEST) {
-				cfg80211_roamed_bss(prGlueInfo->prDevHandler,
-						    bss,
-						    prGlueInfo->aucReqIe,
-						    prGlueInfo->u4ReqIeLength,
-						    prGlueInfo->aucRspIe, prGlueInfo->u4RspIeLength, GFP_KERNEL);
+				struct cfg80211_roam_info roam_info = {
+					.links[0].bss = bss,
+					.req_ie = prGlueInfo->aucReqIe,
+					.req_ie_len = prGlueInfo->u4ReqIeLength,
+					.resp_ie = prGlueInfo->aucRspIe,
+					.resp_ie_len = prGlueInfo->u4RspIeLength,
+				};
+
+				cfg80211_roamed(prGlueInfo->prDevHandler, &roam_info, GFP_KERNEL);
 			} else {
 				cfg80211_connect_result(prGlueInfo->prDevHandler, arBssid,
 							prGlueInfo->aucReqIe,
@@ -1099,7 +1098,7 @@ kalIndicateStatusAndComplete(IN P_GLUE_INFO_T prGlueInfo, IN WLAN_STATUS eStatus
 			if (prBssInfo)
 				u2DeauthReason = prBssInfo->u2DeauthReason;
 			/* CFG80211 Indication */
-			cfg80211_disconnected(prGlueInfo->prDevHandler, u2DeauthReason, NULL, 0, GFP_KERNEL);
+			cfg80211_disconnected(prGlueInfo->prDevHandler, u2DeauthReason, NULL, 0, false, GFP_KERNEL);
 		}
 
 		prGlueInfo->eParamMediaStateIndicated = PARAM_MEDIA_STATE_DISCONNECTED;
@@ -1126,9 +1125,9 @@ kalIndicateStatusAndComplete(IN P_GLUE_INFO_T prGlueInfo, IN WLAN_STATUS eStatus
 		/* 2. then CFG80211 Indication */
 		if (prScanRequest != NULL) {
 			if (scanStatus == WLAN_STATUS_SUCCESS)
-				cfg80211_scan_done(prScanRequest, FALSE);
+				xd_cfg80211_scan_done(prScanRequest, FALSE);
 			else
-				cfg80211_scan_done(prScanRequest, TRUE);
+				xd_cfg80211_scan_done(prScanRequest, TRUE);
 		}
 
 		break;
@@ -3240,14 +3239,22 @@ UINT_32 kalGetTxPendingCmdCount(IN P_GLUE_INFO_T prGlueInfo)
 
 /* static struct timer_list tickfn; */
 
+static void (*xd_tick_handler)(unsigned long);
+
+static void xd_tick_trampoline(struct timer_list *t)
+{
+	P_GLUE_INFO_T prGlueInfo = from_timer(prGlueInfo, t, tickfn);
+
+	xd_tick_handler((unsigned long)prGlueInfo);
+}
+
 VOID kalOsTimerInitialize(IN P_GLUE_INFO_T prGlueInfo, IN PVOID prTimerHandler)
 {
 
 	ASSERT(prGlueInfo);
 
-	init_timer(&(prGlueInfo->tickfn));
-	prGlueInfo->tickfn.function = prTimerHandler;
-	prGlueInfo->tickfn.data = (unsigned long)prGlueInfo;
+	xd_tick_handler = prTimerHandler;
+	timer_setup(&prGlueInfo->tickfn, xd_tick_trampoline, 0);
 }
 
 /* Todo */
@@ -3723,13 +3730,9 @@ UINT_32 kalGetMfpSetting(IN P_GLUE_INFO_T prGlueInfo)
 struct file *kalFileOpen(const char *path, int flags, int rights)
 {
 	struct file *filp = NULL;
-	mm_segment_t oldfs;
 	int err = 0;
 
-	oldfs = get_fs();
-	set_fs(get_ds());
 	filp = filp_open(path, flags, rights);
-	set_fs(oldfs);
 	if (IS_ERR(filp)) {
 		err = PTR_ERR(filp);
 		return NULL;
@@ -3744,30 +3747,16 @@ VOID kalFileClose(struct file *file)
 
 UINT_32 kalFileRead(struct file *file, unsigned long long offset, unsigned char *data, unsigned int size)
 {
-	mm_segment_t oldfs;
-	int ret;
+	loff_t pos = offset;
 
-	oldfs = get_fs();
-	set_fs(get_ds());
-
-	ret = vfs_read(file, data, size, &offset);
-
-	set_fs(oldfs);
-	return ret;
+	return kernel_read(file, data, size, &pos);
 }
 
 UINT_32 kalFileWrite(struct file *file, unsigned long long offset, unsigned char *data, unsigned int size)
 {
-	mm_segment_t oldfs;
-	int ret;
+	loff_t pos = offset;
 
-	oldfs = get_fs();
-	set_fs(get_ds());
-
-	ret = vfs_write(file, data, size, &offset);
-
-	set_fs(oldfs);
-	return ret;
+	return kernel_write(file, data, size, &pos);
 }
 
 UINT_32 kalWriteToFile(const PUINT_8 pucPath, BOOLEAN fgDoAppend, PUINT_8 pucData, UINT_32 u4Size)
@@ -4186,7 +4175,7 @@ VOID kalSchedScanResults(IN P_GLUE_INFO_T prGlueInfo)
 {
 	ASSERT(prGlueInfo);
 	scanReportBss2Cfg80211(prGlueInfo->prAdapter, BSS_TYPE_INFRASTRUCTURE, NULL);
-	cfg80211_sched_scan_results(priv_to_wiphy(prGlueInfo));
+	cfg80211_sched_scan_results(priv_to_wiphy(prGlueInfo), 0);
 }
 
 /*----------------------------------------------------------------------------*/
@@ -4727,10 +4716,10 @@ nla_put_failure:
 
 UINT_64 kalGetBootTime(void)
 {
-	struct timespec ts;
+	struct timespec64 ts;
 	UINT_64 bootTime = 0;
 
-	get_monotonic_boottime(&ts);
+	ktime_get_boottime_ts64(&ts);
 	bootTime = ts.tv_sec;
 	bootTime *= USEC_PER_SEC;
 	bootTime += ts.tv_nsec / NSEC_PER_USEC;
@@ -4801,12 +4790,12 @@ INT_32 kalHaltLock(UINT_32 waitMs)
 				"kalIoctl was executed longer than %u ms, show backtrace of tx_thread!\n",
 				kalGetTimeTick() - rHaltCtrl.u4HoldStart);
 			if (prGlueInfo)
-				show_stack(prGlueInfo->main_thread, NULL);
+				sched_show_task(prGlueInfo->main_thread);
 		} else {
 			DBGLOG(INIT, ERROR, "halt lock held by %s pid %d longer than %u ms!\n",
 				rHaltCtrl.owner->comm, rHaltCtrl.owner->pid,
 				kalGetTimeTick() - rHaltCtrl.u4HoldStart);
-			show_stack(rHaltCtrl.owner, NULL);
+			sched_show_task(rHaltCtrl.owner);
 		}
 		return i4Ret;
 	}

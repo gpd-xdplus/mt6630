@@ -208,7 +208,7 @@ cnmTimerInitTimer(IN P_ADAPTER_T prAdapter, IN P_TIMER_T prTimer, IN PFN_MGMT_TI
 
 	if (prTimer->pfMgmtTimeOutFunc == pfFunc && prTimer->rLinkEntry.prNext) {
 		DBGLOG(CNM, WARN, "re-init timer, func %p\n", pfFunc);
-		show_stack(NULL, NULL);
+		dump_stack();
 	}
 	LINK_ENTRY_INITIALIZE(&prTimer->rLinkEntry);
 

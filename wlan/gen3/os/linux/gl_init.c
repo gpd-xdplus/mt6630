@@ -233,19 +233,36 @@ struct delayed_work sched_workq;
 ********************************************************************************
 */
 
+#include "xd612_cfg80211_adapt.h"
+XD_CFG80211_KEY_ADAPTERS(mtk_cfg80211_)
+
+static int xd_mtk_cfg80211_sched_scan_stop(struct wiphy *w, struct net_device *d, u64 reqid)
+{
+	return mtk_cfg80211_sched_scan_stop(w, d);
+}
+
+#if CFG_SUPPORT_TDLS
+static int xd_mtk_cfg80211_tdls_mgmt(struct wiphy *w, struct net_device *d, const u8 *peer,
+	int link_id, u8 action, u8 token, u16 status, u32 peer_cap, bool initiator,
+	const u8 *buf, size_t len)
+{
+	return mtk_cfg80211_tdls_mgmt(w, d, peer, action, token, status, peer_cap, initiator, buf, len);
+}
+#endif
+
 static struct cfg80211_ops mtk_wlan_ops = {
 	.suspend = mtk_cfg80211_suspend,
 	.resume	= mtk_cfg80211_resume,
-	.change_virtual_intf = mtk_cfg80211_change_iface,
-	.add_key = mtk_cfg80211_add_key,
-	.get_key = mtk_cfg80211_get_key,
-	.del_key = mtk_cfg80211_del_key,
-	.set_default_key = mtk_cfg80211_set_default_key,
+	.change_virtual_intf = xd_mtk_cfg80211_change_iface,
+	.add_key = xd_mtk_cfg80211_add_key,
+	.get_key = xd_mtk_cfg80211_get_key,
+	.del_key = xd_mtk_cfg80211_del_key,
+	.set_default_key = xd_mtk_cfg80211_set_default_key,
 	.get_station = mtk_cfg80211_get_station,
 #if CFG_SUPPORT_TDLS
 	.change_station = mtk_cfg80211_change_station,
 	.add_station = mtk_cfg80211_add_station,
-	.del_station = mtk_cfg80211_del_station,
+	.del_station = xd_mtk_cfg80211_del_station,
 #endif
 	.scan = mtk_cfg80211_scan,
 	.connect = mtk_cfg80211_connect,
@@ -266,15 +283,15 @@ static struct cfg80211_ops mtk_wlan_ops = {
 	.cancel_remain_on_channel = mtk_cfg80211_cancel_remain_on_channel,
 	.mgmt_tx = mtk_cfg80211_mgmt_tx,
 	/* .mgmt_tx_cancel_wait        = mtk_cfg80211_mgmt_tx_cancel_wait, */
-	.mgmt_frame_register = mtk_cfg80211_mgmt_frame_register,
+	.update_mgmt_frame_registrations = xd_mtk_cfg80211_update_mgmt_regs,
 #ifdef CONFIG_NL80211_TESTMODE
 	.testmode_cmd = mtk_cfg80211_testmode_cmd,
 #endif
 	.sched_scan_start = mtk_cfg80211_sched_scan_start,
-	.sched_scan_stop = mtk_cfg80211_sched_scan_stop,
+	.sched_scan_stop = xd_mtk_cfg80211_sched_scan_stop,
 #if CFG_SUPPORT_TDLS
 	.tdls_oper = mtk_cfg80211_tdls_oper,
-	.tdls_mgmt = mtk_cfg80211_tdls_mgmt,
+	.tdls_mgmt = xd_mtk_cfg80211_tdls_mgmt,
 #endif
 };
 
@@ -533,7 +550,7 @@ unsigned int _cfg80211_classify8021d(struct sk_buff *skb)
 #endif
 
 UINT_16 wlanSelectQueue(struct net_device *dev, struct sk_buff *skb,
-			void *accel_priv, select_queue_fallback_t fallback)
+			struct net_device *sb_dev)
 {
 	UINT_16 au16Wlan1dToQueueIdx[8] = { 1, 0, 0, 1, 2, 2, 3, 3 };
 
@@ -937,7 +954,7 @@ VOID wlanSchedScanStoppedWorkQueue(struct work_struct *work)
 
 	/* 2. indication to cfg80211 */
 	/* 20150205 change cfg80211_sched_scan_stopped to work queue due to sched_scan_mtx dead lock issue */
-	cfg80211_sched_scan_stopped(priv_to_wiphy(prGlueInfo));
+	cfg80211_sched_scan_stopped(priv_to_wiphy(prGlueInfo), 0);
 	DBGLOG(SCN, INFO,
 	       "cfg80211_sched_scan_stopped event send done WorkQueue thread return from wlanSchedScanStoppedWorkQueue\n");
 	return;
@@ -1156,7 +1173,7 @@ static int wlanStop(struct net_device *prDev)
 	GLUE_RELEASE_SPIN_LOCK(prGlueInfo, SPIN_LOCK_NET_DEV);
 
 	if (prScanRequest)
-		cfg80211_scan_done(prScanRequest, TRUE);
+		xd_cfg80211_scan_done(prScanRequest, TRUE);
 	netif_tx_stop_all_queues(prDev);
 
 	return 0;		/* success */
@@ -1426,7 +1443,8 @@ static void createWirelessDevice(void)
 	prWiphy->cipher_suites = mtk_cipher_suites;
 	prWiphy->n_cipher_suites = ARRAY_SIZE(mtk_cipher_suites);
 	prWiphy->flags = WIPHY_FLAG_SUPPORTS_FW_ROAM | WIPHY_FLAG_HAS_REMAIN_ON_CHANNEL |
-		WIPHY_FLAG_SUPPORTS_SCHED_SCAN;
+		0;
+	prWiphy->max_sched_scan_reqs = 1;
 	prWiphy->regulatory_flags = REGULATORY_CUSTOM_REG;
 	/* Lets wpa_supplicant offer SAE: without it the AKM is stripped
 	   locally and no auth frame is ever sent. */
@@ -2077,15 +2095,10 @@ bailout:
 		/* TODO the change schedule API shall be provided by OS glue layer */
 		/* Switch the Wi-Fi task priority to higher priority and change the scheduling method */
 		if (prGlueInfo->prAdapter->rWifiVar.ucThreadPriority > 0) {
-			struct sched_param param = {.sched_priority = prGlueInfo->prAdapter->rWifiVar.ucThreadPriority
-			};
-			sched_setscheduler(prGlueInfo->main_thread,
-					   prGlueInfo->prAdapter->rWifiVar.ucThreadScheduling, &param);
+			sched_set_fifo(prGlueInfo->main_thread);
 #if CFG_SUPPORT_MULTITHREAD
-			sched_setscheduler(prGlueInfo->hif_thread,
-					   prGlueInfo->prAdapter->rWifiVar.ucThreadScheduling, &param);
-			sched_setscheduler(prGlueInfo->rx_thread,
-					   prGlueInfo->prAdapter->rWifiVar.ucThreadScheduling, &param);
+			sched_set_fifo(prGlueInfo->hif_thread);
+			sched_set_fifo(prGlueInfo->rx_thread);
 #endif
 			DBGLOG(INIT, INFO,
 			       "Set pri = %d, sched = %d\n",
@@ -2336,12 +2349,12 @@ static VOID wlanRemove(VOID)
 	wake_up_interruptible(&prGlueInfo->waitq_hif);
 	if (!wait_for_completion_timeout(&prGlueInfo->rHifHaltComp, MSEC_TO_JIFFIES(KAL_WLAN_REMOVE_TIMEOUT_MSEC))) {
 		DBGLOG(INIT, ERROR, "wait hif_thread exit timeout, longer than 3s, show backtrace of hif_thread\n");
-		show_stack(prGlueInfo->hif_thread, NULL);
+		sched_show_task(prGlueInfo->hif_thread);
 	}
 	wake_up_interruptible(&prGlueInfo->waitq_rx);
 	if (!wait_for_completion_timeout(&prGlueInfo->rRxHaltComp, MSEC_TO_JIFFIES(KAL_WLAN_REMOVE_TIMEOUT_MSEC))) {
 		DBGLOG(INIT, ERROR, "wait rx_thread exit timeout, longer than 3s, show backtrace of rx_thread\n");
-		show_stack(prGlueInfo->rx_thread, NULL);
+		sched_show_task(prGlueInfo->rx_thread);
 	}
 #endif
 
@@ -2350,7 +2363,7 @@ static VOID wlanRemove(VOID)
 	/* wait main thread stops */
 	if (!wait_for_completion_timeout(&prGlueInfo->rHaltComp, MSEC_TO_JIFFIES(KAL_WLAN_REMOVE_TIMEOUT_MSEC))) {
 		DBGLOG(INIT, ERROR, "wait tx_thread exit timeout, longer than 3s, show backtrace of tx_thread\n");
-		show_stack(prGlueInfo->main_thread, NULL);
+		sched_show_task(prGlueInfo->main_thread);
 	}
 
 	DBGLOG(INIT, TRACE, "mtk_sdiod stopped\n");
@@ -2536,5 +2549,4 @@ module_exit(exitWlan);
 
 MODULE_AUTHOR(NIC_AUTHOR);
 MODULE_DESCRIPTION(NIC_DESC);
-MODULE_SUPPORTED_DEVICE(NIC_NAME);
 MODULE_LICENSE("GPL");

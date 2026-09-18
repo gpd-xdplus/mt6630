@@ -22,5 +22,17 @@ static inline void do_gettimeofday(struct timeval *tv)
 	tv->tv_usec = ts.tv_nsec / NSEC_PER_USEC;
 }
 
+#include <linux/sched/clock.h>
+#include <linux/sched/debug.h>
+#include <linux/string.h>
+
+/* cfg80211 renamed its band enum to the nl80211 one. */
+#define ieee80211_band		nl80211_band
+#define IEEE80211_BAND_2GHZ	NL80211_BAND_2GHZ
+#define IEEE80211_BAND_5GHZ	NL80211_BAND_5GHZ
+#define IEEE80211_BAND_60GHZ	NL80211_BAND_60GHZ
+#define IEEE80211_NUM_BANDS	NUM_NL80211_BANDS
+#define strnicmp		strncasecmp
+
 #define aed_combo_exception(...) pr_err("MT6630: combo exception (AEE not present)\n")
 #endif

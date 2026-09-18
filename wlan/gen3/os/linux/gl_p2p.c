@@ -73,9 +73,37 @@ static struct net_device *g_P2pPrDev;
 static struct wireless_dev *gprP2pWdev;
 
 #if CFG_ENABLE_WIFI_DIRECT_CFG_80211
+#include "xd612_cfg80211_adapt.h"
+XD_CFG80211_KEY_ADAPTERS(mtk_p2p_cfg80211_)
+
+static struct wireless_dev *xd_mtk_p2p_cfg80211_add_iface(struct wiphy *w, const char *name,
+	unsigned char name_assign_type, enum nl80211_iftype t, struct vif_params *vp)
+{
+	u32 flags = 0;
+
+	return mtk_p2p_cfg80211_add_iface(w, name, t, &flags, vp);
+}
+
+static int xd_mtk_p2p_cfg80211_change_beacon(struct wiphy *w, struct net_device *d,
+	struct cfg80211_ap_update *info)
+{
+	return mtk_p2p_cfg80211_change_beacon(w, d, &info->beacon);
+}
+
+static int xd_mtk_p2p_cfg80211_stop_ap(struct wiphy *w, struct net_device *d, unsigned int link_id)
+{
+	return mtk_p2p_cfg80211_stop_ap(w, d);
+}
+
+static int xd_mtk_p2p_cfg80211_set_bitrate_mask(struct wiphy *w, struct net_device *d,
+	unsigned int link_id, const u8 *peer, const struct cfg80211_bitrate_mask *mask)
+{
+	return mtk_p2p_cfg80211_set_bitrate_mask(w, d, peer, mask);
+}
+
 static struct cfg80211_ops mtk_p2p_ops = {
-	.add_virtual_intf = mtk_p2p_cfg80211_add_iface,
-	.change_virtual_intf = mtk_p2p_cfg80211_change_iface,	/* 1 st */
+	.add_virtual_intf = xd_mtk_p2p_cfg80211_add_iface,
+	.change_virtual_intf = xd_mtk_p2p_cfg80211_change_iface,	/* 1 st */
 	.del_virtual_intf = mtk_p2p_cfg80211_del_iface,
 	.change_bss = mtk_p2p_cfg80211_change_bss,
 	.scan = mtk_p2p_cfg80211_scan,
@@ -88,17 +116,17 @@ static struct cfg80211_ops mtk_p2p_ops = {
 	.deauth = mtk_p2p_cfg80211_deauth,
 	.disassoc = mtk_p2p_cfg80211_disassoc,
 	.start_ap = mtk_p2p_cfg80211_start_ap,
-	.change_beacon = mtk_p2p_cfg80211_change_beacon,
-	.stop_ap = mtk_p2p_cfg80211_stop_ap,
+	.change_beacon = xd_mtk_p2p_cfg80211_change_beacon,
+	.stop_ap = xd_mtk_p2p_cfg80211_stop_ap,
 	.set_wiphy_params = mtk_p2p_cfg80211_set_wiphy_params,
-	.del_station = mtk_p2p_cfg80211_del_station,
-	.set_bitrate_mask = mtk_p2p_cfg80211_set_bitrate_mask,
-	.mgmt_frame_register = mtk_p2p_cfg80211_mgmt_frame_register,
+	.del_station = xd_mtk_p2p_cfg80211_del_station,
+	.set_bitrate_mask = xd_mtk_p2p_cfg80211_set_bitrate_mask,
+	.update_mgmt_frame_registrations = xd_mtk_p2p_cfg80211_update_mgmt_regs,
 	.get_station = mtk_p2p_cfg80211_get_station,
-	.add_key = mtk_p2p_cfg80211_add_key,
-	.get_key = mtk_p2p_cfg80211_get_key,
-	.del_key = mtk_p2p_cfg80211_del_key,
-	.set_default_key = mtk_p2p_cfg80211_set_default_key,
+	.add_key = xd_mtk_p2p_cfg80211_add_key,
+	.get_key = xd_mtk_p2p_cfg80211_get_key,
+	.del_key = xd_mtk_p2p_cfg80211_del_key,
+	.set_default_key = xd_mtk_p2p_cfg80211_set_default_key,
 	.join_ibss = mtk_p2p_cfg80211_join_ibss,
 	.leave_ibss = mtk_p2p_cfg80211_leave_ibss,
 	.set_tx_power = mtk_p2p_cfg80211_set_txpower,
@@ -1064,7 +1092,7 @@ static int p2pStop(IN struct net_device *prDev)
 		DBGLOG(P2P, WARN, "[p2p] scan complete but cfg80211 scan request is NULL\n");
 	GLUE_RELEASE_SPIN_LOCK(prGlueInfo, SPIN_LOCK_NET_DEV);
 	if (prScanRequest)
-		cfg80211_scan_done(prScanRequest, TRUE);
+		xd_cfg80211_scan_done(prScanRequest, TRUE);
 
 	/* 1. stop TX queue */
 	netif_tx_stop_all_queues(prDev);

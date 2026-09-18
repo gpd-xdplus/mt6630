@@ -689,7 +689,7 @@
 #define CFG_SUPPORT_WFD_COMPOSE_IE          1
 
 #define CFG_SUPPORT_HOTSPOT_WPS_MANAGER     1
-#define CFG_SUPPORT_NFC_BEAM_PLUS           1
+#define CFG_SUPPORT_NFC_BEAM_PLUS           0
 
 /* Refer to CONFIG_MTK_STAGE_SCAN */
 #define CFG_MTK_STAGE_SCAN					1

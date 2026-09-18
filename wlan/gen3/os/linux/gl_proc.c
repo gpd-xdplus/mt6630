@@ -150,8 +150,8 @@ static ssize_t procDbgLevelWrite(struct file *file, const char __user *buffer, s
 	UINT_32 u4CopySize = sizeof(aucProcBuf);
 
 	kalMemSet(aucProcBuf, 0, u4CopySize);
-	if (u4CopySize >= count+1)
-		u4CopySize = count;
+	/* leave room for the terminator written below */
+	u4CopySize = min_t(size_t, count, u4CopySize - 1);
 
 	if (copy_from_user(aucProcBuf, buffer, u4CopySize)) {
 		pr_err("error of copy from user\n");
@@ -186,10 +186,9 @@ static ssize_t procDbgLevelWrite(struct file *file, const char __user *buffer, s
 }
 
 
-static const struct file_operations dbglevel_ops = {
-	.owner = THIS_MODULE,
-	.read = procDbgLevelRead,
-	.write = procDbgLevelWrite,
+static const struct proc_ops dbglevel_ops = {
+	.proc_read = procDbgLevelRead,
+	.proc_write = procDbgLevelWrite,
 };
 
 /*******************************************************************************
@@ -313,10 +312,9 @@ static ssize_t procMCRWrite(struct file *file, const char __user *buffer,
 
 }				/* end of procMCRWrite() */
 
-static const struct file_operations mcr_ops = {
-	.owner = THIS_MODULE,
-	.read = procMCRRead,
-	.write = procMCRWrite,
+static const struct proc_ops mcr_ops = {
+	.proc_read = procMCRRead,
+	.proc_write = procMCRWrite,
 };
 
 #if CFG_SUPPORT_DEBUG_FS
@@ -355,8 +353,8 @@ static ssize_t procRoamWrite(struct file *file, const char __user *buffer,
 	UINT_32 u4CopySize = sizeof(aucProcBuf);
 
 	kalMemSet(aucProcBuf, 0, u4CopySize);
-	if (u4CopySize >= count+1)
-		u4CopySize = count;
+	/* leave room for the terminator written below */
+	u4CopySize = min_t(size_t, count, u4CopySize - 1);
 
 	if (copy_from_user(aucProcBuf, buffer, u4CopySize)) {
 		pr_err("error of copy from user\n");
@@ -378,10 +376,9 @@ static ssize_t procRoamWrite(struct file *file, const char __user *buffer,
 	return count;
 }
 
-static const struct file_operations roam_ops = {
-	.owner = THIS_MODULE,
-	.read = procRoamRead,
-	.write = procRoamWrite,
+static const struct proc_ops roam_ops = {
+	.proc_read = procRoamRead,
+	.proc_write = procRoamWrite,
 };
 
 static ssize_t procCountryRead(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
@@ -423,8 +420,8 @@ static ssize_t procCountryWrite(struct file *file, const char __user *buffer,
 	UINT_32 u4CopySize = sizeof(aucProcBuf);
 
 	kalMemSet(aucProcBuf, 0, u4CopySize);
-	if (u4CopySize >= count+1)
-		u4CopySize = count;
+	/* leave room for the terminator written below */
+	u4CopySize = min_t(size_t, count, u4CopySize - 1);
 
 	if (copy_from_user(aucProcBuf, buffer, u4CopySize)) {
 		pr_err("error of copy from user\n");
@@ -440,10 +437,9 @@ static ssize_t procCountryWrite(struct file *file, const char __user *buffer,
 	return count;
 }
 
-static const struct file_operations country_ops = {
-	.owner = THIS_MODULE,
-	.read = procCountryRead,
-	.write = procCountryWrite,
+static const struct proc_ops country_ops = {
+	.proc_read = procCountryRead,
+	.proc_write = procCountryWrite,
 };
 #endif
 
@@ -820,8 +816,8 @@ static ssize_t cfgWrite(struct file *filp, const char __user *buf, size_t count,
 
 	kalMemSet(aucCfgBuf, 0, u4CopySize);
 
-	if (u4CopySize >= (count + 1))
-		u4CopySize = count;
+	/* leave room for the terminator */
+	u4CopySize = min_t(size_t, count, u4CopySize - 1);
 
 	if (copy_from_user(aucCfgBuf, buf, u4CopySize)) {
 		DBGLOG(INIT, ERROR, "copy from user failed\n");
@@ -849,10 +845,9 @@ static ssize_t cfgWrite(struct file *filp, const char __user *buf, size_t count,
 	return count;
 }
 
-static const struct file_operations cfg_ops = {
-	.owner = THIS_MODULE,
-	.read = cfgRead,
-	.write = cfgWrite,
+static const struct proc_ops cfg_ops = {
+	.proc_read = cfgRead,
+	.proc_write = cfgWrite,
 };
 
 INT_32 cfgRemoveProcEntry(void)

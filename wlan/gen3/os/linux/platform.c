@@ -261,44 +261,16 @@ static int nvram_read(char *filename, char *buf, ssize_t len, int offset)
 {
 #if CFG_SUPPORT_NVRAM
 	struct file *fd;
-	int retLen = -1;
-
-	mm_segment_t old_fs = get_fs();
-
-	set_fs(KERNEL_DS);
+	loff_t pos = offset;
+	int retLen;
 
 	fd = filp_open(filename, O_RDONLY, 0644);
-
 	if (IS_ERR(fd)) {
 		DBGLOG(INIT, INFO, "[nvram_read] : failed to open!!\n");
 		return -1;
 	}
-
-	do {
-		if ((fd->f_op == NULL) || (fd->f_op->read == NULL)) {
-			DBGLOG(INIT, INFO, "[nvram_read] : file can not be read!!\n");
-			break;
-		}
-
-		if (fd->f_pos != offset) {
-			if (fd->f_op->llseek) {
-				if (fd->f_op->llseek(fd, offset, 0) != offset) {
-					DBGLOG(INIT, INFO, "[nvram_read] : failed to seek!!\n");
-					break;
-				}
-			} else {
-				fd->f_pos = offset;
-			}
-		}
-
-		retLen = fd->f_op->read(fd, buf, len, &fd->f_pos);
-
-	} while (FALSE);
-
+	retLen = kernel_read(fd, buf, len, &pos);
 	filp_close(fd, NULL);
-
-	set_fs(old_fs);
-
 	return retLen;
 
 #else /* !CFG_SUPPORT_NVRAM */
@@ -325,44 +297,16 @@ static int nvram_write(char *filename, char *buf, ssize_t len, int offset)
 {
 #if CFG_SUPPORT_NVRAM
 	struct file *fd;
-	int retLen = -1;
-
-	mm_segment_t old_fs = get_fs();
-
-	set_fs(KERNEL_DS);
+	loff_t pos = offset;
+	int retLen;
 
 	fd = filp_open(filename, O_WRONLY | O_CREAT, 0644);
-
 	if (IS_ERR(fd)) {
 		DBGLOG(INIT, INFO, "[nvram_write] : failed to open!!\n");
 		return -1;
 	}
-
-	do {
-		if ((fd->f_op == NULL) || (fd->f_op->write == NULL)) {
-			DBGLOG(INIT, INFO, "[nvram_write] : file can not be write!!\n");
-			break;
-		}
-		/* End of if */
-		if (fd->f_pos != offset) {
-			if (fd->f_op->llseek) {
-				if (fd->f_op->llseek(fd, offset, 0) != offset) {
-					DBGLOG(INIT, INFO, "[nvram_write] : failed to seek!!\n");
-					break;
-				}
-			} else {
-				fd->f_pos = offset;
-			}
-		}
-
-		retLen = fd->f_op->write(fd, buf, len, &fd->f_pos);
-
-	} while (FALSE);
-
+	retLen = kernel_write(fd, buf, len, &pos);
 	filp_close(fd, NULL);
-
-	set_fs(old_fs);
-
 	return retLen;
 
 #else /* !CFG_SUPPORT_NVRAMS */

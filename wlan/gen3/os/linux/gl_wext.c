@@ -167,11 +167,13 @@ static const iw_handler rIwPrivHandler[] = {
 
 const struct iw_handler_def wext_handler_def = {
 	.num_standard = 0,
+#ifdef CONFIG_WEXT_PRIV
 	.num_private = (__u16) sizeof(rIwPrivHandler) / sizeof(iw_handler),
 	.num_private_args = (__u16) sizeof(rIwPrivTable) / sizeof(struct iw_priv_args),
-	.standard = (iw_handler *) NULL,
 	.private = rIwPrivHandler,
 	.private_args = rIwPrivTable,
+#endif
+	.standard = (iw_handler *) NULL,
 	.get_wireless_stats = wext_get_wireless_stats,
 };
 
@@ -2127,12 +2129,12 @@ wext_set_txpow(IN struct net_device *prNetDev,
 			DBGLOG(INIT, INFO, "######set assoc ok\n");
 		}
 		/* <2> mark to power state flag */
-		ePowerState = ACPI_STATE_D0;
+		ePowerState = WLAN_ACPI_STATE_D0;
 		DBGLOG(INIT, INFO, "set to acpi d3(0)\n");
 		wlanSetAcpiState(prGlueInfo->prAdapter, ePowerState);
 
 	} else {
-		ePowerState = ACPI_STATE_D0;
+		ePowerState = WLAN_ACPI_STATE_D0;
 		DBGLOG(INIT, INFO, "set to acpi d0\n");
 		wlanSetAcpiState(prGlueInfo->prAdapter, ePowerState);
 	}
