@@ -584,7 +584,7 @@ INT32 wmt_plat_ldo_ctrl(ENUM_PIN_STATE state)
 	switch (state) {
 	case PIN_STA_INIT:
 		/*set to gpio output low, disable pull */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_state[GPIO_PULL_DIS]);
 		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_num, 0);
 		WMT_DBG_FUNC("WMT-PLAT:LDO init (out 0)\n");
@@ -600,7 +600,7 @@ INT32 wmt_plat_ldo_ctrl(ENUM_PIN_STATE state)
 	case PIN_STA_IN_L:
 	case PIN_STA_DEINIT:
 		/*set to gpio input low, pull down enable */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		WMT_DBG_FUNC("WMT-PLAT:LDO deinit (in pd)\n");
 		break;
@@ -622,13 +622,13 @@ INT32 wmt_plat_pmu_ctrl(ENUM_PIN_STATE state)
 	switch (state) {
 	case PIN_STA_INIT:
 		/*set to gpio output low, disable pull */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_state[GPIO_PULL_DIS]);
 		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num, 0);
 		WMT_DBG_FUNC("WMT-PLAT:PMU init (out %d)\n",
 				gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num));
 		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_state[GPIO_PULL_DIS]);
 			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num,
 					0);
@@ -659,10 +659,10 @@ INT32 wmt_plat_pmu_ctrl(ENUM_PIN_STATE state)
 	case PIN_STA_IN_L:
 	case PIN_STA_DEINIT:
 		/*set to gpio input low, pull down enable */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num)
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		WMT_DBG_FUNC("WMT-PLAT:PMU deinit (in pd)\n");
 		break;
@@ -712,7 +712,7 @@ INT32 wmt_plat_rst_ctrl(ENUM_PIN_STATE state)
 	switch (state) {
 	case PIN_STA_INIT:
 		/*set to gpio output low, disable pull */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_state[GPIO_PULL_DIS]);
 		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num, 0);
 		WMT_DBG_FUNC("WMT-PLAT:RST init (out 0)\n");
@@ -733,7 +733,7 @@ INT32 wmt_plat_rst_ctrl(ENUM_PIN_STATE state)
 	case PIN_STA_IN_L:
 	case PIN_STA_DEINIT:
 		/*set to gpio input low, pull down enable */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		WMT_DBG_FUNC("WMT-PLAT:RST deinit (in pd)\n");
 		break;
@@ -762,19 +762,19 @@ INT32 wmt_plat_bgf_eint_ctrl(ENUM_PIN_STATE state)
 	switch (state) {
 	case PIN_STA_INIT:
 		/*set to gpio input low, pull down enable */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		WMT_DBG_FUNC("WMT-PLAT:BGFInt init(in pd)\n");
 		break;
 	case PIN_STA_MUX:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_state[GPIO_IN_PULLUP]);
 		WMT_DBG_FUNC("WMT-PLAT:BGFInt mux (eint)\n");
 		break;
 	case PIN_STA_IN_L:
 	case PIN_STA_DEINIT:
 		/*set to gpio input low, pull down enable */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		WMT_DBG_FUNC("WMT-PLAT:BGFInt deinit(in pd)\n");
 		break;
@@ -838,18 +838,18 @@ INT32 wmt_plat_all_eint_ctrl(ENUM_PIN_STATE state)
 
 	switch (state) {
 	case PIN_STA_INIT:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		WMT_DBG_FUNC("WMT-PLAT:ALLInt init(in pd)\n");
 		break;
 	case PIN_STA_MUX:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_state[GPIO_IN_PULLUP]);
 		break;
 	case PIN_STA_IN_L:
 	case PIN_STA_DEINIT:
 		/*set to gpio input low, pull down enable */
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		break;
 	default:
@@ -875,9 +875,9 @@ INT32 wmt_plat_uart_ctrl(ENUM_PIN_STATE state)
 	switch (state) {
 	case PIN_STA_MUX:
 	case PIN_STA_INIT:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_state[GPIO_PULL_DIS]);
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].gpio_state[GPIO_PULL_DIS]);
 		WMT_DBG_FUNC("WMT-PLAT:UART init (mode_01, uart)\n");
 		break;
@@ -888,7 +888,7 @@ INT32 wmt_plat_uart_ctrl(ENUM_PIN_STATE state)
 		WMT_DBG_FUNC("WMT-PLAT:UART deinit (out 0)\n");
 		break;
 	case PIN_STA_IN_PU:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_state[GPIO_IN_PULLUP]);
 	default:
 		WMT_WARN_FUNC("WMT-PLAT:Warnning, invalid state(%d) on UART Group\n", state);
@@ -931,26 +931,26 @@ INT32 wmt_plat_pcm_ctrl(ENUM_PIN_STATE state)
 		switch (state) {
 		case PIN_STA_MUX:
 		case PIN_STA_INIT:
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_state[GPIO_PULL_DIS]);
 			WMT_DBG_FUNC("WMT-PLAT:<Merge IF>PCM init (pcm)\n");
 			break;
 
 		case PIN_STA_IN_L:
 		case PIN_STA_DEINIT:
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_state[GPIO_PULL_DIS]);
 			WMT_DBG_FUNC("WMT-PLAT:<Merge IF>PCM deinit (out 0)\n");
 			break;
@@ -977,26 +977,26 @@ INT32 wmt_plat_pcm_ctrl(ENUM_PIN_STATE state)
 		switch (state) {
 		case PIN_STA_MUX:
 		case PIN_STA_INIT:
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_state[GPIO_PULL_DIS]);
 			WMT_DBG_FUNC("WMT-PLAT:MT6589 PCM init (pcm)\n");
 			break;
 
 		case PIN_STA_IN_L:
 		case PIN_STA_DEINIT:
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_state[GPIO_PULL_DIS]);
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_state[GPIO_PULL_DIS]);
 			WMT_DBG_FUNC("WMT-PLAT:MT6589 PCM deinit (out 0)\n");
 			break;
@@ -1043,13 +1043,13 @@ INT32 wmt_plat_i2s_ctrl(ENUM_PIN_STATE state)
 			switch (state) {
 			case PIN_STA_INIT:
 			case PIN_STA_MUX:
-				pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+				xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 						gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_state[GPIO_PULL_DIS]);
-				pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+				xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 						gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].gpio_state[GPIO_PULL_DIS]);
-				pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+				xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 						gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].gpio_state[GPIO_PULL_DIS]);
-				pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+				xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 						gpio_ctrl_state[GPIO_COMBO_PCM_DAIPMCOUT_PIN].
 							gpio_state[GPIO_PULL_DIS]);
 				WMT_DBG_FUNC("WMT-PLAT:<Merge IF>I2S init (I2S0 system)\n");
@@ -1088,11 +1088,11 @@ INT32 wmt_plat_i2s_ctrl(ENUM_PIN_STATE state)
 			switch (state) {
 			case PIN_STA_INIT:
 			case PIN_STA_MUX:
-				pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+				xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 						gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_state[GPIO_PULL_DIS]);
-				pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+				xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 						gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].gpio_state[GPIO_PULL_DIS]);
-				pinctrl_select_state(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
+				xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 						gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].gpio_state[GPIO_PULL_DIS]);
 				WMT_DBG_FUNC("WMT-PLAT:<I2S IF>I2S init (I2S0 system)\n");
 				break;
@@ -1204,12 +1204,12 @@ static INT32 wmt_plat_gps_sync_ctrl(ENUM_PIN_STATE state)
 	switch (state) {
 	case PIN_STA_INIT:
 	case PIN_STA_DEINIT:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_state[GPIO_PULL_DIS]);
 		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_num, 0);
 		break;
 	case PIN_STA_MUX:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_state[GPIO_PULL_DIS]);
 		break;
 	default:
@@ -1226,7 +1226,7 @@ static INT32 wmt_plat_gps_lna_ctrl(ENUM_PIN_STATE state)
 		switch (state) {
 		case PIN_STA_INIT:
 		case PIN_STA_DEINIT:
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_state[GPIO_PULL_DIS]);
 			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_num, 0);
 			break;
@@ -1285,24 +1285,24 @@ static INT32 wmt_plat_uart_rx_ctrl(ENUM_PIN_STATE state)
 	switch (state) {
 	case PIN_STA_MUX:
 	case PIN_STA_INIT:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_state[GPIO_PULL_DIS]);
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx init\n");
 		break;
 	case PIN_STA_IN_L:
 	case PIN_STA_DEINIT:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_state[GPIO_PULL_DIS]);
 		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num, 0);
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx deinit (out 0)\n");
 		break;
 	case PIN_STA_IN_NP:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_state[GPIO_IN_PULL_DIS]);
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx input pull none\n");
 		break;
 	case PIN_STA_IN_H:
-		pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_state[GPIO_IN_PULLUP]);
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx input pull high\n");
 		break;

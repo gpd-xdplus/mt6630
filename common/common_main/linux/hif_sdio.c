@@ -40,6 +40,9 @@
 */
 
 #include <linux/proc_fs.h>
+#include <linux/interrupt.h>
+#include <linux/of_irq.h>
+#include <linux/delay.h>
 #include "hif_sdio.h"
 /* #include "hif_sdio_chrdev.h" */
 
@@ -1935,6 +1938,57 @@ static VOID hif_sdio_irq(struct sdio_func *func)
 	osal_ftrace_print("%s|E\n", __func__);
 }
 
+/* The MT6630 raises its interrupts on WIFI_EINT (GPIO2, active low), as the
+ * vendor's MSDC consumed them; DAT1 alone goes quiet after init on 6.12.
+ * Service it exactly as the SDIO core would: host claimed, per function. */
+static unsigned int xd_eint_irqs;
+module_param(xd_eint_irqs, uint, 0444);
+static int xd_eint_irq = -1;
+
+static irqreturn_t xd_eint_thread(int irq, void *data)
+{
+	INT32 i, handled = 0;
+
+	xd_eint_irqs++;
+	for (i = 0; i < CFG_CLIENT_COUNT; i++) {
+		struct sdio_func *func = g_hif_sdio_probed_func_list[i].func;
+
+		if (!func || !g_hif_sdio_probed_func_list[i].sdio_irq_enabled)
+			continue;
+		sdio_claim_host(func);
+		hif_sdio_irq(func);
+		sdio_release_host(func);
+		handled++;
+	}
+	if (!handled)
+		msleep(10);
+	return IRQ_HANDLED;
+}
+
+static void xd_eint_request(void)
+{
+	struct device_node *node;
+	int irq, ret;
+
+	if (xd_eint_irq >= 0)
+		return;
+	node = of_find_compatible_node(NULL, NULL, "mediatek,connectivity-combo");
+	irq = node ? irq_of_parse_and_map(node, 0) : 0;
+	of_node_put(node);
+	if (irq <= 0) {
+		HIF_SDIO_ERR_FUNC("no WIFI_EINT in the combo node\n");
+		return;
+	}
+	ret = request_threaded_irq(irq, NULL, xd_eint_thread,
+				   IRQF_ONESHOT | IRQF_TRIGGER_LOW, "WIFI-eint", NULL);
+	if (ret) {
+		HIF_SDIO_ERR_FUNC("WIFI_EINT request failed %d\n", ret);
+		return;
+	}
+	xd_eint_irq = irq;
+	HIF_SDIO_INFO_FUNC("WIFI_EINT irq %d armed\n", irq);
+}
+
 /*!
  * \brief hif_sdio init function
  *
@@ -2601,6 +2655,8 @@ EXPORT_SYMBOL(mtk_wcn_hif_sdio_bus_set_power);
 
 VOID mtk_wcn_hif_sdio_enable_irq(MTK_WCN_HIF_SDIO_CLTCTX ctx, MTK_WCN_BOOL enable)
 {
+	if (enable)
+		xd_eint_request();
 	UINT8 probed_idx = CLTCTX_IDX(ctx);
 
 	if (unlikely(!CLTCTX_IDX_VALID(probed_idx))) {	/* invalid index in CLTCTX */

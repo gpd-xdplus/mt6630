@@ -12,6 +12,7 @@
 * If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <linux/gpio.h>
 #include "wmt_gpio.h"
 
 /*******************************************************************************
@@ -250,19 +251,26 @@ INT32 wmt_gpio_init(struct platform_device *pdev)
 		goto err;
 	}
 
+	/* Pin states are optional here: without them only the GPIOs are driven. */
 	gpio_ctrl_info.pinctrl_info = devm_pinctrl_get(&pdev->dev);
-	if (gpio_ctrl_info.pinctrl_info) {
+	if (IS_ERR(gpio_ctrl_info.pinctrl_info))
+		gpio_ctrl_info.pinctrl_info = NULL;
+	{
 		for (i = 0; i < GPIO_PIN_ID_MAX; i++) {
 			gpio_ctrl_info.gpio_ctrl_state[i].gpio_num = of_get_named_gpio(node,
 					gpio_pin_name[i], 0);
 			if (gpio_ctrl_info.gpio_ctrl_state[i].gpio_num < 0)
 				gpio_ctrl_info.gpio_ctrl_state[i].gpio_num = DEFAULT_PIN_ID;
+			else if (gpio_request(gpio_ctrl_info.gpio_ctrl_state[i].gpio_num, gpio_pin_name[i]))
+				pr_warn("wmt_gpio: cannot request %s\n", gpio_pin_name[i]);
 			if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[i].gpio_num) {
 				for (j = 0; j < GPIO_STATE_MAX; j++) {
-					if (0 != strlen(gpio_state_name[i][j])) {
-						gpio_ctrl_info.gpio_ctrl_state[i].gpio_state[j] =
+					if (gpio_ctrl_info.pinctrl_info && 0 != strlen(gpio_state_name[i][j])) {
+						struct pinctrl_state *st =
 							pinctrl_lookup_state(gpio_ctrl_info.pinctrl_info,
 									gpio_state_name[i][j]);
+						gpio_ctrl_info.gpio_ctrl_state[i].gpio_state[j] =
+							IS_ERR(st) ? NULL : st;
 					} else
 						gpio_ctrl_info.gpio_ctrl_state[i].gpio_state[j] = NULL;
 				}
@@ -272,7 +280,7 @@ INT32 wmt_gpio_init(struct platform_device *pdev)
 		pr_err("wmt_gpio: gpio init start!\n");
 
 		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_state[GPIO_PULL_DIS]) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].
 					gpio_state[GPIO_PULL_DIS]);
 			pr_err("wmt_gpio:set GPIO_COMBO_PMU_EN_PIN to GPIO_PULL_DIS done!\n");
@@ -287,7 +295,7 @@ INT32 wmt_gpio_init(struct platform_device *pdev)
 		}
 
 		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_state[GPIO_PULL_DIS]) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_state[GPIO_PULL_DIS]);
 			pr_err("wmt_gpio:set GPIO_COMBO_RST_PIN to GPIO_PULL_DIS done!\n");
 		} else
@@ -301,21 +309,21 @@ INT32 wmt_gpio_init(struct platform_device *pdev)
 		}
 
 		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].gpio_state[GPIO_IN_PULLUP]) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].gpio_state[GPIO_IN_PULLUP]);
 			pr_err("wmt_gpio:set GPIO_WIFI_EINT_PIN to GPIO_IN_PULLUP done!\n");
 		} else
 			pr_err("wmt_gpio:set GPIO_WIFI_EINT_PIN to GPIO_IN_PULLUP fail, is NULL!\n");
 
 		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_state[GPIO_PULL_DIS]) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_state[GPIO_PULL_DIS]);
 			pr_err("wmt_gpio:set GPIO_PCM_DAICLK_PIN to GPIO_PULL_DIS done!\n");
 		} else
 			pr_err("wmt_gpio:set GPIO_PCM_DAICLK_PIN to GPIO_PULL_DIS fail, is NULL!\n");
 
 		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_state[GPIO_PULL_DIS]) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].
 					gpio_state[GPIO_PULL_DIS]);
 			pr_err("wmt_gpio:set GPIO_PCM_DAIPCMIN_PIN to GPIO_PULL_DIS done!\n");
@@ -323,7 +331,7 @@ INT32 wmt_gpio_init(struct platform_device *pdev)
 			pr_err("wmt_gpio:set GPIO_PCM_DAIPCMIN_PIN to GPIO_PULL_DIS fail, is NULL!\n");
 
 		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_state[GPIO_PULL_DIS]) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].
 					gpio_state[GPIO_PULL_DIS]);
 			pr_err("wmt_gpio:set GPIO_PCM_DAIPCMOUT_PIN to GPIO_PULL_DIS done!\n");
@@ -331,7 +339,7 @@ INT32 wmt_gpio_init(struct platform_device *pdev)
 			pr_err("wmt_gpio:set GPIO_PCM_DAIPCMOUT_PIN to GPIO_PULL_DIS fail, is NULL!\n");
 
 		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_state[GPIO_PULL_DIS]) {
-			pinctrl_select_state(gpio_ctrl_info.pinctrl_info,
+			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].
 					gpio_state[GPIO_PULL_DIS]);
 			pr_err("wmt_gpio:set GPIO_PCM_DAISYNC_PIN to GPIO_PULL_DIS done!\n");
@@ -339,9 +347,6 @@ INT32 wmt_gpio_init(struct platform_device *pdev)
 			pr_err("wmt_gpio:set GPIO_PCM_DAISYNC_PIN to GPIO_PULL_DIS fail, is NULL!\n");
 
 		pr_err("wmt_gpio: gpio init done!\n");
-	} else {
-		pr_err("wmt_gpio:can't find pinctrl dev!\n");
-		iret = -1;
 	}
 err:
 	return iret;

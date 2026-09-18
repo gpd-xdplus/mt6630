@@ -53,6 +53,9 @@ do { \
 *                    E X T E R N A L   R E F E R E N C E S
 ********************************************************************************
 */
+#include <linux/mmc/host.h>
+#include <linux/of_platform.h>
+#include <linux/platform_device.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/vmalloc.h>
@@ -524,39 +527,46 @@ static void mtk_wcn_cmb_sdio_register_pm(pm_callback_t pm_cb, void *data)
 	mtk_wcn_cmb_sdio_pm_data = data;
 }
 
+/* Mainline mtk-sd has no card power callback: WMT drives the chip's power
+ * GPIOs itself, then asks the SDIO host to rescan so the card appears or,
+ * once unpowered, fails its liveness check and is removed. */
+static struct mmc_host *xd_sdio_host(void)
+{
+	static struct mmc_host *host;
+	struct device_node *node, *hn;
+	struct platform_device *pdev;
+
+	if (host)
+		return host;
+	node = of_find_compatible_node(NULL, NULL, "mediatek,connectivity-combo");
+	hn = node ? of_parse_phandle(node, "mediatek,sdio-host", 0) : NULL;
+	pdev = hn ? of_find_device_by_node(hn) : NULL;
+	if (pdev)
+		host = platform_get_drvdata(pdev);
+	of_node_put(hn);
+	of_node_put(node);
+	if (!host)
+		CMB_STUB_LOG_WARN("no SDIO host for the combo chip\n");
+	return host;
+}
+
 static void mtk_wcn_cmb_sdio_on(int sdio_port_num)
 {
-	pm_message_t state = {.event = PM_EVENT_USER_RESUME };
+	struct mmc_host *host = xd_sdio_host();
 
 	CMB_STUB_LOG_INFO("mtk_wcn_cmb_sdio_on (%d)\n", sdio_port_num);
-
-	/* 1. disable sdio eirq */
 	mtk_wcn_cmb_sdio_disable_eirq();
-
-	/* 2. call sd callback */
-	if (mtk_wcn_cmb_sdio_pm_cb) {
-		/* pr_warn("mtk_wcn_cmb_sdio_pm_cb(PM_EVENT_USER_RESUME, 0x%p, 0x%p)\n",
-		 * mtk_wcn_cmb_sdio_pm_cb, mtk_wcn_cmb_sdio_pm_data); */
-		mtk_wcn_cmb_sdio_pm_cb(state, mtk_wcn_cmb_sdio_pm_data);
-	} else
-		CMB_STUB_LOG_WARN("mtk_wcn_cmb_sdio_on no sd callback!!\n");
+	if (host)
+		mmc_detect_change(host, 0);
 }
 
 static void mtk_wcn_cmb_sdio_off(int sdio_port_num)
 {
-	pm_message_t state = {.event = PM_EVENT_USER_SUSPEND };
+	struct mmc_host *host = xd_sdio_host();
 
 	CMB_STUB_LOG_INFO("mtk_wcn_cmb_sdio_off (%d)\n", sdio_port_num);
-
-	/* 1. call sd callback */
-	if (mtk_wcn_cmb_sdio_pm_cb) {
-		/* pr_warn("mtk_wcn_cmb_sdio_off(PM_EVENT_USER_SUSPEND, 0x%p, 0x%p)\n",
-		 * mtk_wcn_cmb_sdio_pm_cb, mtk_wcn_cmb_sdio_pm_data); */
-		mtk_wcn_cmb_sdio_pm_cb(state, mtk_wcn_cmb_sdio_pm_data);
-	} else
-		CMB_STUB_LOG_WARN("mtk_wcn_cmb_sdio_off no sd callback!!\n");
-
-	/* 2. disable sdio eirq */
+	if (host)
+		mmc_detect_change(host, 0);
 	mtk_wcn_cmb_sdio_disable_eirq();
 }
 

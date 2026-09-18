@@ -267,10 +267,16 @@ void mtk_wcn_stp_debug_gpio_assert(UINT_32 dwIndex, UINT_32 dwMethod)
 
 #if MTK_WCN_HIF_SDIO
 
+/* TEMP bring-up counter: interrupts delivered to the wifi function. */
+static unsigned int xd_wlan_irqs;
+module_param(xd_wlan_irqs, uint, 0444);
+
 static INT_32 mtk_sdio_interrupt(MTK_WCN_HIF_SDIO_CLTCTX cltCtx)
 {
 	P_GLUE_INFO_T prGlueInfo = NULL;
 	INT_32 ret = 0;
+
+	xd_wlan_irqs++;
 
 	prGlueInfo = mtk_wcn_hif_sdio_get_drvdata(cltCtx);
 
