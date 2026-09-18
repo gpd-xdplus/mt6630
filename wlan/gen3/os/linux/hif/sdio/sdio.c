@@ -796,6 +796,8 @@ BOOL kalDevRegRead(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, OUT PUINT
 		DBGLOG(HAL, ERROR, "sdio_readl() reports error: %x retry: %u\n", ret, ucRetryCount);
 	}
 
+	if (u4Register == 0x4)	/* TEMP: WHLPCR trace */
+		pr_info("xd612 WHLPCR rd=%08x ret=%d\n", *pu4Value, ret);
 	return (ret) ? FALSE : TRUE;
 }				/* end of kalDevRegRead() */
 
@@ -813,6 +815,8 @@ BOOL kalDevRegRead(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, OUT PUINT
 /*----------------------------------------------------------------------------*/
 BOOL kalDevRegWrite(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, IN UINT_32 u4Value)
 {
+	if (u4Register == 0x4)	/* TEMP: WHLPCR trace */
+		pr_info("xd612 WHLPCR wr=%08x\n", u4Value);
 	int ret = 0;
 	UINT_8 ucRetryCount = 0;
 

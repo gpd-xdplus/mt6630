@@ -41,6 +41,7 @@
 
 #include <linux/proc_fs.h>
 #include <linux/interrupt.h>
+#include <linux/mmc/sdio.h>
 #include <linux/of_irq.h>
 #include <linux/delay.h>
 #include "hif_sdio.h"
@@ -1949,11 +1950,29 @@ static irqreturn_t xd_eint_thread(int irq, void *data)
 {
 	INT32 i, handled = 0;
 
+	u8 pending = 0;
+	int err = -ENODEV;
+
 	xd_eint_irqs++;
+	/* Only functions the card flags in CCCR INTx, as the SDIO core does: a
+	 * spurious call makes the wifi ISR mask its own interrupt. */
 	for (i = 0; i < CFG_CLIENT_COUNT; i++) {
 		struct sdio_func *func = g_hif_sdio_probed_func_list[i].func;
 
-		if (!func || !g_hif_sdio_probed_func_list[i].sdio_irq_enabled)
+		if (!func)
+			continue;
+		sdio_claim_host(func);
+		pending = sdio_f0_readb(func, SDIO_CCCR_INTx, &err);
+		sdio_release_host(func);
+		break;
+	}
+	if (err)
+		pending = 0xff;
+	for (i = 0; i < CFG_CLIENT_COUNT; i++) {
+		struct sdio_func *func = g_hif_sdio_probed_func_list[i].func;
+
+		if (!func || !g_hif_sdio_probed_func_list[i].sdio_irq_enabled ||
+		    !(pending & BIT(func->num)))
 			continue;
 		sdio_claim_host(func);
 		hif_sdio_irq(func);
