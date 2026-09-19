@@ -22,7 +22,7 @@ mtk_wmt-y := \
 	common_main/core/wmt_conf.o common_main/core/wmt_exp.o \
 	common_main/core/wmt_ic_6630.o common_main/core/wmt_ic_6620.o \
 	common_main/core/wmt_ic_6628.o common_main/core/wmt_ic_6632.o \
-	common_main/core/wmt_ic_soc.o common_main/linux/stp_dbg_soc.o xd612_stubs.o \
+	common_main/core/wmt_ic_soc.o common_main/linux/stp_dbg_soc.o xd612_stubs.o xd612_rtc32k.o \
 	common_main/core/stp_exp.o common_main/core/stp_core.o \
 	common_main/core/psm_core.o common_main/core/btm_core.o \
 	common_main/linux/osal.o common_main/linux/hif_sdio.o \

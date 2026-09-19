@@ -971,6 +971,11 @@ kalDevPortRead(IN P_GLUE_INFO_T prGlueInfo,
 * \retval FALSE         operation fail
 */
 /*----------------------------------------------------------------------------*/
+/* mtk-sd never completes a port write shorter than 16 bytes; pad with the
+ * zero terminator that already follows the frame in the buffer. */
+static unsigned int xd_min_wr = 16;
+module_param(xd_min_wr, uint, 0644);
+
 BOOL
 kalDevPortWrite(IN P_GLUE_INFO_T prGlueInfo,
 		IN UINT_16 u2Port, IN UINT_32 u4Len, IN PUINT_8 pucBuf, IN UINT_32 u4ValidInBufSize)
@@ -996,6 +1001,9 @@ kalDevPortWrite(IN P_GLUE_INFO_T prGlueInfo,
 	pucSrc = pucBuf;
 
 	ASSERT(u4Len <= u4ValidInBufSize);
+
+	if (count < xd_min_wr && xd_min_wr <= u4ValidInBufSize)
+		count = xd_min_wr;
 
 #if (MTK_WCN_HIF_SDIO == 0)
 	prSdioFunc = prHifInfo->func;
