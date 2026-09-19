@@ -1832,12 +1832,13 @@ WLAN_STATUS nicTxCmd(IN P_ADAPTER_T prAdapter, IN P_CMD_INFO_T prCmdInfo, IN UIN
 	    prCmdInfo->eCmdType == COMMAND_TYPE_NETWORK_IOCTL) {
 		P_WIFI_CMD_T c = (P_WIFI_CMD_T) pucOutputBuf;
 
-		pr_info("xd612 TXCMD cid=%02x seq=%u set=%u len=%u\n",
+		xd_trace("xd612 TXCMD cid=%02x seq=%u set=%u len=%u\n",
 			c->ucCID, c->ucSeqNum, c->ucSetQuery, u2OverallBufferLength);
-		print_hex_dump(KERN_INFO, "xd612 TXCMD ", DUMP_PREFIX_OFFSET, 16, 1,
+		if (xd_wlan_trace)
+			print_hex_dump(KERN_INFO, "xd612 TXCMD ", DUMP_PREFIX_OFFSET, 16, 1,
 			       pucOutputBuf, min_t(u32, u2OverallBufferLength, 600), false);
 	} else {
-		pr_info("xd612 TX type=%d len=%u\n", prCmdInfo->eCmdType, u2OverallBufferLength);
+		xd_trace("xd612 TX type=%d len=%u\n", prCmdInfo->eCmdType, u2OverallBufferLength);
 	}
 
 	/* <4> Write frame to data port */

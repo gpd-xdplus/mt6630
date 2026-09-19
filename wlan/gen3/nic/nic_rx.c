@@ -3275,7 +3275,7 @@ restart:
 
 			u4RxAggLength = (CFG_RX_COALESCING_BUFFER_SIZE - u4RxAvailAggLen);
 			/* TEMP bring-up trace of each aggregated RX read */
-			pr_info("xd612 RXAGG q=%u pkts=%u took=%u len=%u lens=%u,%u,%u,%u,%u,%u,%u,%u\n",
+			xd_trace("xd612 RXAGG q=%u pkts=%u took=%u len=%u lens=%u,%u,%u,%u,%u,%u,%u,%u\n",
 				rxNum, u2RxPktNum, u4RxAggCount, u4RxAggLength,
 				prEnhDataStr->rRxInfo.u.au2Rx0Len[0], prEnhDataStr->rRxInfo.u.au2Rx0Len[1],
 				prEnhDataStr->rRxInfo.u.au2Rx0Len[2], prEnhDataStr->rRxInfo.u.au2Rx0Len[3],

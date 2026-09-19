@@ -4,6 +4,9 @@
 #define XD612_WLAN_COMPAT_H
 #include <net/cfg80211.h>
 
+extern bool xd_wlan_trace;
+#define xd_trace(fmt, ...) do { if (xd_wlan_trace) pr_info(fmt, ##__VA_ARGS__); } while (0)
+
 static inline void xd_cfg80211_scan_done(struct cfg80211_scan_request *req, bool aborted)
 {
 	struct cfg80211_scan_info info = { .aborted = aborted };

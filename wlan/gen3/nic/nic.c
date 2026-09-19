@@ -492,7 +492,7 @@ VOID nicSDIOReadIntStatus(IN P_ADAPTER_T prAdapter, OUT PUINT_32 pu4IntStatus)
 		    sizeof(ENHANCE_MODE_DATA_STRUCT_T), (PUINT_8) prSDIOCtrl, sizeof(ENHANCE_MODE_DATA_STRUCT_T));
 
 	/* TEMP bring-up trace of every interrupt-status read */
-	pr_info("xd612 ISR: whisr=%08x rx0=%u rx1=%u wtsr0=%08x mb0=%08x busfail=%d\n",
+	xd_trace("xd612 ISR: whisr=%08x rx0=%u rx1=%u wtsr0=%08x mb0=%08x busfail=%d\n",
 		prSDIOCtrl->u4WHISR, prSDIOCtrl->rRxInfo.u.u2NumValidRx0Len,
 		prSDIOCtrl->rRxInfo.u.u2NumValidRx1Len, prSDIOCtrl->rTxInfo.au4WTSR[0],
 		prSDIOCtrl->u4RcvMailbox0, fgIsBusAccessFailed);

@@ -797,7 +797,7 @@ BOOL kalDevRegRead(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, OUT PUINT
 	}
 
 	if (u4Register == 0x4)	/* TEMP: WHLPCR trace */
-		pr_info("xd612 WHLPCR rd=%08x ret=%d\n", *pu4Value, ret);
+		xd_trace("xd612 WHLPCR rd=%08x ret=%d\n", *pu4Value, ret);
 	return (ret) ? FALSE : TRUE;
 }				/* end of kalDevRegRead() */
 
@@ -816,7 +816,7 @@ BOOL kalDevRegRead(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, OUT PUINT
 BOOL kalDevRegWrite(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, IN UINT_32 u4Value)
 {
 	if (u4Register == 0x4)	/* TEMP: WHLPCR trace */
-		pr_info("xd612 WHLPCR wr=%08x\n", u4Value);
+		xd_trace("xd612 WHLPCR wr=%08x\n", u4Value);
 	int ret = 0;
 	UINT_8 ucRetryCount = 0;
 
@@ -971,6 +971,10 @@ kalDevPortRead(IN P_GLUE_INFO_T prGlueInfo,
 * \retval FALSE         operation fail
 */
 /*----------------------------------------------------------------------------*/
+/* Bring-up traces; off by default, each line costs a console write. */
+bool xd_wlan_trace;
+module_param(xd_wlan_trace, bool, 0644);
+
 /* mtk-sd never completes a port write shorter than 16 bytes; pad with the
  * zero terminator that already follows the frame in the buffer. */
 static unsigned int xd_min_wr = 16;
