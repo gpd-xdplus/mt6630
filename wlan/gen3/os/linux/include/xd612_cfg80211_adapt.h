@@ -28,8 +28,12 @@ static int xd_##p##del_station(struct wiphy *w, struct net_device *d,		\
 static void xd_##p##update_mgmt_regs(struct wiphy *w, struct wireless_dev *wd,\
 	struct mgmt_frame_regs *upd)						\
 {										\
+	/* AUTH belongs here too: SAE runs in userspace, so dropping its		\
+	 * registration silently discards every auth frame the AP sends.	\
+	 */									\
 	static const u16 st[] = { IEEE80211_STYPE_PROBE_REQ,			\
-				  IEEE80211_STYPE_ACTION };			\
+				  IEEE80211_STYPE_ACTION,			\
+				  IEEE80211_STYPE_AUTH };			\
 	int i;									\
 	for (i = 0; i < ARRAY_SIZE(st); i++)					\
 		p##mgmt_frame_register(w, wd, IEEE80211_FTYPE_MGMT | st[i],	\
