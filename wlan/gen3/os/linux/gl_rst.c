@@ -50,6 +50,12 @@
 ********************************************************************************
 */
 static BOOLEAN fgResetTriggered = FALSE;
+/* WMT answers a reset request with RESET_START, and that callback is the only
+ * thing that clears fgResetTriggered. If the answer never comes the flag latches
+ * and every later reset is skipped, so let the request go stale instead.
+ */
+static unsigned long ulResetTriggeredAt;
+#define RESET_TRIGGER_STALE_TIME	(30 * HZ)
 BOOLEAN fgIsResetting = FALSE;
 UINT32 g_IsNeedDoChipReset;
 
@@ -223,8 +229,16 @@ static void mtk_wifi_trigger_reset(struct work_struct *work)
 	BOOLEAN fgResult = FALSE;
 
 	fgResetTriggered = TRUE;
+	ulResetTriggeredAt = jiffies;
 	fgResult = mtk_wcn_wmt_assert(WMTDRV_TYPE_WIFI, 0x40);
 	DBGLOG(INIT, INFO, "reset result %d\n", fgResult);
+	/* A refused request is never followed by RESET_START, so clear it here
+	 * rather than wait for the staleness window to expire.
+	 */
+	if (!fgResult) {
+		DBGLOG(INIT, WARN, "reset request refused, re-arming trigger\n");
+		fgResetTriggered = FALSE;
+	}
 }
 
 BOOLEAN glResetTrigger(P_ADAPTER_T prAdapter)
@@ -232,6 +246,14 @@ BOOLEAN glResetTrigger(P_ADAPTER_T prAdapter)
 	BOOLEAN fgResult = TRUE;
 
 #if CFG_WMT_RESET_API_SUPPORT
+	if (fgResetTriggered &&
+	    time_after(jiffies, ulResetTriggeredAt + RESET_TRIGGER_STALE_TIME)) {
+		DBGLOG(INIT, WARN,
+			"No RESET_START %us after the last request; re-arming trigger\n",
+			jiffies_to_msecs(jiffies - ulResetTriggeredAt) / 1000);
+		fgResetTriggered = FALSE;
+	}
+
 	if (kalIsResetting() || fgResetTriggered) {
 		DBGLOG(INIT, ERROR,
 			"Skip triggering whole-chip reset during resetting! Chip[%04X E%u]\n",
