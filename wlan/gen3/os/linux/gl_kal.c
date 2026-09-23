@@ -2465,6 +2465,8 @@ int hif_thread(void *data)
 	prGlueInfo->u4HifThreadPid = KAL_GET_CURRENT_THREAD_ID();
 
 	set_user_nice(current, prGlueInfo->prAdapter->rWifiVar.cThreadNice);
+	/* s2idle runs unfrozen threads, and the SDIO host is suspended then */
+	set_freezable();
 
 	while (TRUE) {
 
@@ -2483,7 +2485,7 @@ int hif_thread(void *data)
 		 *
 		 */
 		do {
-			ret = wait_event_interruptible(prGlueInfo->waitq_hif,
+			ret = wait_event_freezable(prGlueInfo->waitq_hif,
 						       ((prGlueInfo->ulFlag & GLUE_FLAG_HIF_PROCESS) != 0));
 		} while (ret != 0);
 
@@ -2583,6 +2585,7 @@ int rx_thread(void *data)
 	prGlueInfo->u4RxThreadPid = KAL_GET_CURRENT_THREAD_ID();
 
 	set_user_nice(current, prGlueInfo->prAdapter->rWifiVar.cThreadNice);
+	set_freezable();
 
 	prTempRxQue = &rTempRxQue;
 
@@ -2601,7 +2604,7 @@ int rx_thread(void *data)
 		 * sleep on waitqueue if no events occurred.
 		 */
 		do {
-			ret = wait_event_interruptible(prGlueInfo->waitq_rx,
+			ret = wait_event_freezable(prGlueInfo->waitq_rx,
 						       ((prGlueInfo->ulFlag & GLUE_FLAG_RX_PROCESS) != 0));
 		} while (ret != 0);
 
@@ -2672,6 +2675,7 @@ int tx_thread(void *data)
 	ASSERT(prGlueInfo);
 	ASSERT(prGlueInfo->prAdapter);
 	set_user_nice(current, prGlueInfo->prAdapter->rWifiVar.cThreadNice);
+	set_freezable();
 
 	KAL_WAKE_LOCK_INIT(prGlueInfo->prAdapter, &rTxThreadWakeLock, "WLAN tx_thread");
 	KAL_WAKE_LOCK(prGlueInfo->prAdapter, &rTxThreadWakeLock);
@@ -2700,7 +2704,7 @@ int tx_thread(void *data)
 		 *
 		 */
 		do {
-			ret = wait_event_interruptible(prGlueInfo->waitq,
+			ret = wait_event_freezable(prGlueInfo->waitq,
 						       ((prGlueInfo->ulFlag & GLUE_FLAG_TX_PROCESS) != 0));
 		} while (ret != 0);
 
