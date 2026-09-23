@@ -1413,12 +1413,26 @@ static VOID wlanNetUnregister(struct wireless_dev *prWdev)
 
 }				/* end of wlanNetUnregister() */
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
+/* Since 5.15 SIOCDEVPRIVATE only reaches ndo_siocdevprivate; the Android
+ * driver commands (SETSUSPENDMODE, COUNTRY, ...) arrive here. */
+static int wlanSiocDevPrivate(struct net_device *prDev, struct ifreq *prIfReq,
+			      void __user *data, int i4Cmd)
+{
+	prIfReq->ifr_data = data;
+	return wlanDoIOCTL(prDev, prIfReq, i4Cmd);
+}
+#endif
+
 static const struct net_device_ops wlan_netdev_ops = {
 	.ndo_open = wlanOpen,
 	.ndo_stop = wlanStop,
 	.ndo_set_rx_mode = wlanSetMulticastList,
 	.ndo_get_stats = wlanGetStats,
 	.ndo_do_ioctl = wlanDoIOCTL,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
+	.ndo_siocdevprivate = wlanSiocDevPrivate,
+#endif
 	.ndo_start_xmit = wlanHardStartXmit,
 	.ndo_init = wlanInit,
 	.ndo_uninit = wlanUninit,

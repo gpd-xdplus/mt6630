@@ -421,6 +421,16 @@ static void p2pUninit(IN struct net_device *prDev)
 {
 }				/* end of p2pUninit() */
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
+/* Since 5.15 SIOCDEVPRIVATE only reaches ndo_siocdevprivate. */
+static int p2pSiocDevPrivate(struct net_device *prDev, struct ifreq *prIfReq,
+			     void __user *data, int i4Cmd)
+{
+	prIfReq->ifr_data = data;
+	return p2pDoIOCTL(prDev, prIfReq, i4Cmd);
+}
+#endif
+
 const struct net_device_ops p2p_netdev_ops = {
 	.ndo_open = p2pOpen,
 	.ndo_stop = p2pStop,
@@ -428,6 +438,9 @@ const struct net_device_ops p2p_netdev_ops = {
 	.ndo_set_rx_mode = p2pSetMulticastList,
 	.ndo_get_stats = p2pGetStats,
 	.ndo_do_ioctl = p2pDoIOCTL,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
+	.ndo_siocdevprivate = p2pSiocDevPrivate,
+#endif
 	.ndo_start_xmit = p2pHardStartXmit,
 	/* .ndo_select_queue       = p2pSelectQueue, */
 	.ndo_select_queue = wlanSelectQueue,
