@@ -188,6 +188,23 @@ struct ieee80211_supported_band mtk_band_2ghz = {
 	.ht_cap = WLAN_HT_CAP,
 };
 
+/* Mirrors the VHT IE rlmFillVhtCapIE() sends with the default wifi.cfg. */
+#define WLAN_VHT_CAP                                                  \
+{                                                                     \
+	.vht_supported  = true,                                       \
+	.cap            = IEEE80211_VHT_CAP_MAX_MPDU_LENGTH_3895      \
+			| IEEE80211_VHT_CAP_SHORT_GI_80               \
+			| IEEE80211_VHT_CAP_RXLDPC                    \
+			| IEEE80211_VHT_CAP_RXSTBC_1                  \
+			| IEEE80211_VHT_CAP_SU_BEAMFORMEE_CAPABLE     \
+			| (3 << IEEE80211_VHT_CAP_BEAMFORMEE_STS_SHIFT) \
+			| (7 << IEEE80211_VHT_CAP_MAX_A_MPDU_LENGTH_EXPONENT_SHIFT), \
+	.vht_mcs        = {                                           \
+		.rx_mcs_map = cpu_to_le16(0xfffe),                    \
+		.tx_mcs_map = cpu_to_le16(0xfffe),                    \
+	},                                                            \
+}
+
 /* public for both Legacy Wi-Fi / P2P access */
 struct ieee80211_supported_band mtk_band_5ghz = {
 	.band = IEEE80211_BAND_5GHZ,
@@ -196,6 +213,7 @@ struct ieee80211_supported_band mtk_band_5ghz = {
 	.bitrates = mtk_a_rates,
 	.n_bitrates = mtk_a_rates_size,
 	.ht_cap = WLAN_HT_CAP,
+	.vht_cap = WLAN_VHT_CAP,
 };
 
 const UINT_32 mtk_cipher_suites[5] = {
