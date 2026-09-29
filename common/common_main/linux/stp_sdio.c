@@ -761,6 +761,8 @@ static VOID stp_sdio_tx_rx_handling(PVOID pData)
 				stp_sdio_rw_retry(HIF_TYPE_READL, STP_SDIO_RETRY_LIMIT, clt_ctx, CHISR,
 						&val, 0);
 				STPSDIO_ERR_FUNC("******CHISR == 0x%x*****\n", val);
+				/* CHISR clears on read: service what this re-read consumed. */
+				chisr = val;
 				stp_sdio_rw_retry(HIF_TYPE_READL, STP_SDIO_RETRY_LIMIT, clt_ctx, CHIER,
 						&val, 0);
 				STPSDIO_ERR_FUNC("******CHIER == 0x%x*****\n", val);
