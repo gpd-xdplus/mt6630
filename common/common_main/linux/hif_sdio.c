@@ -602,6 +602,13 @@ INT32 mtk_wcn_hif_sdio_client_reg(const MTK_WCN_HIF_SDIO_CLTINFO *pinfo)
 				/* probed spin unlock */
 				spin_unlock_bh(&g_hif_sdio_lock_info.probed_list_lock);
 
+				/* Probing here would start the client on a function WMT has
+				 * not turned on yet; wmt_control does it when it does. */
+				if (!g_hif_sdio_probed_func_list[j].on_by_wmt) {
+					HIF_SDIO_INFO_FUNC("func j(%d) bound, probe deferred to wmt\n", j);
+					continue;
+				}
+
 				/* use worker thread to perform the client's .hif_clt_probe() */
 				clt_probe_worker_info =
 				    vmalloc(sizeof(MTK_WCN_HIF_SDIO_CLT_PROBE_WORKERINFO));
@@ -2462,6 +2469,15 @@ wifi_on_exist:
 			     )) {
 			HIF_SDIO_ERR_FUNC("sdio host is missing\n");
 			return HIF_SDIO_ERR_NOT_PROBED;
+		}
+		/* A client registered after the probe still has the default block size. */
+		func_info = g_hif_sdio_clt_drv_list[clt_index].func_info;
+		sdio_claim_host(func);
+		ret = sdio_set_block_size(func, func_info->blk_sz);
+		sdio_release_host(func);
+		if (ret) {
+			HIF_SDIO_WARN_FUNC("set block size(%d) for wifi fail(%d)\n", func_info->blk_sz, ret);
+			return ret;
 		}
 		sdio_claim_host(func);
 		ret = sdio_claim_irq(func, hif_sdio_irq);
