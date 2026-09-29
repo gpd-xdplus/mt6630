@@ -314,13 +314,17 @@ static struct cfg80211_ops mtk_wlan_ops = {
 };
 
 static const struct wiphy_vendor_command mtk_wlan_vendor_ops[] = {
+	/* Only what the Android R framework reaches through the vendor HAL and the
+	   firmware honours. GSCAN, RTT, link stats and RSSI monitor are never
+	   requested; keep-alive is accepted by the firmware but never transmitted. */
 	{
 		{
 			.vendor_id = GOOGLE_OUI,
 			.subcmd = WIFI_SUBCMD_GET_CHANNEL_LIST
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
+		.policy = mtk_wifi_vendor_policy,
+		.maxattr = WIFI_ATTRIBUTE_ROAMING_STATE,
 		.doit = mtk_cfg80211_vendor_get_channel_list
 	},
 	{
@@ -329,113 +333,9 @@ static const struct wiphy_vendor_command mtk_wlan_vendor_ops[] = {
 			.subcmd = WIFI_SUBCMD_SET_COUNTRY_CODE
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
+		.policy = mtk_wifi_vendor_policy,
+		.maxattr = WIFI_ATTRIBUTE_ROAMING_STATE,
 		.doit = mtk_cfg80211_vendor_set_country_code
-	},
-	/* GSCAN */
-#if CFG_SUPPORT_GSCN
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_GET_CAPABILITIES
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_get_gscan_capabilities
-	},
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_SET_CONFIG
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_set_config
-	},
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_SET_SCAN_CONFIG
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_set_scan_config
-	},
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_ENABLE_GSCAN
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_enable_scan
-	},
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_ENABLE_FULL_SCAN_RESULTS
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_enable_full_scan_results
-	},
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_GET_SCAN_RESULTS
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_get_gscan_result
-	},
-#endif
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_SET_SIGNIFICANT_CHANGE_CONFIG
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_set_significant_change
-	},
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = GSCAN_SUBCMD_SET_HOTLIST
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_set_hotlist
-	},
-	/* RTT */
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = RTT_SUBCMD_GETCAPABILITY
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_get_rtt_capabilities
-	},
-	/* Link Layer Statistics */
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = LSTATS_SUBCMD_GET_INFO
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_llstats_get_info
-	},
-	/* RSSI Monitoring */
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = WIFI_SUBCMD_SET_RSSI_MONITOR
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_set_rssi_monitoring
 	},
 	/* Firmware roaming: without these three the framework pins every
 	   connect to a BSSID, which disables the roaming FSM. */
@@ -454,7 +354,7 @@ static const struct wiphy_vendor_command mtk_wlan_vendor_ops[] = {
 			.subcmd = WIFI_SUBCMD_CONFIG_ROAMING
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = mtk_roaming_policy,
+		.policy = mtk_wifi_vendor_policy,
 		.maxattr = WIFI_ATTRIBUTE_ROAMING_STATE,
 		.doit = mtk_cfg80211_vendor_config_roaming
 	},
@@ -464,28 +364,9 @@ static const struct wiphy_vendor_command mtk_wlan_vendor_ops[] = {
 			.subcmd = WIFI_SUBCMD_ENABLE_ROAMING
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = mtk_roaming_policy,
+		.policy = mtk_wifi_vendor_policy,
 		.maxattr = WIFI_ATTRIBUTE_ROAMING_STATE,
 		.doit = mtk_cfg80211_vendor_enable_roaming
-	},
-	/* Packet Keep Alive */
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = WIFI_OFFLOAD_START_MKEEP_ALIVE
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_packet_keep_alive_start
-	},
-	{
-		{
-			.vendor_id = GOOGLE_OUI,
-			.subcmd = WIFI_OFFLOAD_STOP_MKEEP_ALIVE
-		},
-		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-		.policy = VENDOR_CMD_RAW_DATA,
-		.doit = mtk_cfg80211_vendor_packet_keep_alive_stop
 	},
 };
 

@@ -772,7 +772,7 @@ int mtk_cfg80211_vendor_llstats_get_info(struct wiphy *wiphy, struct wireless_de
 int mtk_cfg80211_vendor_set_rssi_monitoring(struct wiphy *wiphy, struct wireless_dev *wdev,
 					    const void *data, int data_len);
 
-extern const struct nla_policy mtk_roaming_policy[WIFI_ATTRIBUTE_ROAMING_STATE + 1];
+extern const struct nla_policy mtk_wifi_vendor_policy[WIFI_ATTRIBUTE_ROAMING_STATE + 1];
 
 int mtk_cfg80211_vendor_get_roaming_capabilities(struct wiphy *wiphy, struct wireless_dev *wdev,
 						 const void *data, int data_len);

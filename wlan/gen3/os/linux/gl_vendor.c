@@ -46,8 +46,11 @@
 ********************************************************************************
 */
 
-/* Nested vendor data must carry a policy on this kernel; RAW_DATA rejects it. */
-const struct nla_policy mtk_roaming_policy[WIFI_ATTRIBUTE_ROAMING_STATE + 1] = {
+/* Nested vendor data must carry a strict policy on this kernel: RAW_DATA
+   rejects it and NLA_UNSPEC entries are refused. */
+const struct nla_policy mtk_wifi_vendor_policy[WIFI_ATTRIBUTE_ROAMING_STATE + 1] = {
+	[WIFI_ATTRIBUTE_BAND] = {.type = NLA_U32},
+	[WIFI_ATTRIBUTE_COUNTRY_CODE] = {.type = NLA_STRING, .len = 2},
 	[WIFI_ATTRIBUTE_ROAMING_BLACKLIST_NUM] = {.type = NLA_U32},
 	[WIFI_ATTRIBUTE_ROAMING_BLACKLIST_BSSID] = {.type = NLA_BINARY, .len = MAC_ADDR_LEN},
 	[WIFI_ATTRIBUTE_ROAMING_WHITELIST_NUM] = {.type = NLA_U32},
@@ -96,12 +99,12 @@ static struct nla_policy nla_parse_gscan_policy[GSCAN_ATTRIBUTE_SIGNIFICANT_CHAN
 	[GSCAN_ATTRIBUTE_SIGNIFICANT_CHANGE_FLUSH] = {.type = NLA_U8},
 };
 
-static struct nla_policy nla_parse_offloading_policy[MKEEP_ALIVE_ATTRIBUTE_PERIOD_MSEC + 1] = {
+static const struct nla_policy nla_parse_offloading_policy[MKEEP_ALIVE_ATTRIBUTE_PERIOD_MSEC + 1] = {
 	[MKEEP_ALIVE_ATTRIBUTE_ID] = {.type = NLA_U8},
-	[MKEEP_ALIVE_ATTRIBUTE_IP_PKT] = {.type = NLA_UNSPEC},
+	[MKEEP_ALIVE_ATTRIBUTE_IP_PKT] = {.type = NLA_BINARY, .len = 256},
 	[MKEEP_ALIVE_ATTRIBUTE_IP_PKT_LEN] = {.type = NLA_U16},
-	[MKEEP_ALIVE_ATTRIBUTE_SRC_MAC_ADDR] = {.type = NLA_UNSPEC},
-	[MKEEP_ALIVE_ATTRIBUTE_DST_MAC_ADDR] = {.type = NLA_UNSPEC},
+	[MKEEP_ALIVE_ATTRIBUTE_SRC_MAC_ADDR] = {.type = NLA_BINARY, .len = MAC_ADDR_LEN},
+	[MKEEP_ALIVE_ATTRIBUTE_DST_MAC_ADDR] = {.type = NLA_BINARY, .len = MAC_ADDR_LEN},
 	[MKEEP_ALIVE_ATTRIBUTE_PERIOD_MSEC] = {.type = NLA_U32},
 };
 
@@ -177,10 +180,12 @@ int mtk_cfg80211_vendor_get_channel_list(struct wiphy *wiphy, struct wireless_de
 	if (attr->nla_type == WIFI_ATTRIBUTE_BAND)
 		band = nla_get_u32(attr);
 
-	if (wdev->iftype == NL80211_IFTYPE_AP)
-		prGlueInfo = *((P_GLUE_INFO_T *) wiphy_priv(wiphy));
-	else
+	/* The P2P wiphy (p2p0: P2P_DEVICE/CLIENT/GO, AP) stores a pointer to
+	   the glue; only the STA wiphy stores the glue itself. */
+	if (wdev->iftype == NL80211_IFTYPE_STATION || wdev->iftype == NL80211_IFTYPE_ADHOC)
 		prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
+	else
+		prGlueInfo = *((P_GLUE_INFO_T *) wiphy_priv(wiphy));
 	if (!prGlueInfo)
 		return -EFAULT;
 
@@ -256,10 +261,12 @@ int mtk_cfg80211_vendor_set_country_code(struct wiphy *wiphy, struct wireless_de
 
 	DBGLOG(REQ, INFO, "Set country code: %c%c, iftype=%d\n", country[0], country[1], wdev->iftype);
 
-	if (wdev->iftype == NL80211_IFTYPE_AP)
-		prGlueInfo = *((P_GLUE_INFO_T *) wiphy_priv(wiphy));
-	else
+	/* The P2P wiphy (p2p0: P2P_DEVICE/CLIENT/GO, AP) stores a pointer to
+	   the glue; only the STA wiphy stores the glue itself. */
+	if (wdev->iftype == NL80211_IFTYPE_STATION || wdev->iftype == NL80211_IFTYPE_ADHOC)
 		prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
+	else
+		prGlueInfo = *((P_GLUE_INFO_T *) wiphy_priv(wiphy));
 	if (!prGlueInfo)
 		return -EFAULT;
 
@@ -1286,6 +1293,8 @@ int mtk_cfg80211_vendor_packet_keep_alive_start(struct wiphy *wiphy, struct wire
 				prPkt->u2IpPktLen = nla_get_u16(attr[i]);
 				break;
 			case MKEEP_ALIVE_ATTRIBUTE_IP_PKT:
+				if (prPkt->u2IpPktLen > nla_len(attr[i]) || prPkt->u2IpPktLen > sizeof(prPkt->pIpPkt))
+					prPkt->u2IpPktLen = 0;
 				kalMemCopy(prPkt->pIpPkt, nla_data(attr[i]), prPkt->u2IpPktLen);
 				break;
 			case MKEEP_ALIVE_ATTRIBUTE_SRC_MAC_ADDR:
