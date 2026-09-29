@@ -574,4 +574,15 @@ WLAN_STATUS roamingFsmProcessEvent(IN P_ADAPTER_T prAdapter, IN P_CMD_ROAMING_TR
 	return WLAN_STATUS_SUCCESS;
 }
 
+BOOLEAN roamingFsmIsFwBlacklisted(IN P_ADAPTER_T prAdapter, IN PUINT_8 pucBssid)
+{
+	P_ROAMING_INFO_T prRoamingFsmInfo = &prAdapter->rWifiVar.rRoamingInfo;
+	UINT_8 i;
+
+	for (i = 0; i < prRoamingFsmInfo->ucFwBlacklistNum && i < ROAMING_FW_BLACKLIST_MAX; i++)
+		if (EQUAL_MAC_ADDR(prRoamingFsmInfo->aucFwBlacklist[i], pucBssid))
+			return TRUE;
+	return FALSE;
+}
+
 #endif

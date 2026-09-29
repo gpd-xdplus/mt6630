@@ -84,13 +84,24 @@ typedef struct _CMD_ROAMING_CTRL_T {
 	ROAMING_STATE_NUM
 } ENUM_ROAMING_STATE_T;
 
+#define ROAMING_FW_BLACKLIST_MAX 16
+
 typedef struct _ROAMING_INFO_T {
 	BOOLEAN fgIsEnableRoaming;
 
 	ENUM_ROAMING_STATE_T eCurrentState;
 
 	OS_SYSTIME rRoamingDiscoveryUpdateTime;
+
+	/* BSSIDs the framework asked the firmware roam never to pick */
+	UINT_8 ucFwBlacklistNum;
+	UINT_8 aucFwBlacklist[ROAMING_FW_BLACKLIST_MAX][MAC_ADDR_LEN];
 } ROAMING_INFO_T, *P_ROAMING_INFO_T;
+
+typedef struct _PARAM_FW_ROAMING_CONFIG_T {
+	UINT_8 ucBlacklistNum;
+	UINT_8 aucBlacklist[ROAMING_FW_BLACKLIST_MAX][MAC_ADDR_LEN];
+} PARAM_FW_ROAMING_CONFIG_T, *P_PARAM_FW_ROAMING_CONFIG_T;
 
 /*******************************************************************************
 *                            P U B L I C   D A T A
@@ -139,6 +150,8 @@ VOID roamingFsmRunEventFail(IN P_ADAPTER_T prAdapter, IN UINT_32 u4Reason);
 VOID roamingFsmRunEventAbort(IN P_ADAPTER_T prAdapter);
 
 WLAN_STATUS roamingFsmProcessEvent(IN P_ADAPTER_T prAdapter, IN P_CMD_ROAMING_TRANSIT_T prTransit);
+
+BOOLEAN roamingFsmIsFwBlacklisted(IN P_ADAPTER_T prAdapter, IN PUINT_8 pucBssid);
 
 /*******************************************************************************
 *                              F U N C T I O N S

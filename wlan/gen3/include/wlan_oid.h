@@ -180,6 +180,7 @@ typedef struct _PARAM_CONNECT_T {
 	UINT_8 *pucSsid;
 	UINT_8 *pucBssid;
 	UINT_32 u4CenterFreq;
+	BOOLEAN fgBssidIsHint;	/* pucBssid came from bssid_hint: prefer it, keep roaming */
 } PARAM_CONNECT_T, *P_PARAM_CONNECT_T;
 
 /* This is enum defined for user to select an AdHoc Mode */
@@ -1552,6 +1553,14 @@ wlanoidNotifyFwSuspend(IN P_ADAPTER_T prAdapter,
 WLAN_STATUS
 wlanoidSetRoamingCtrl(IN P_ADAPTER_T prAdapter,
 			IN PVOID pvSetBuffer, IN UINT_32 u4SetBufferLen, OUT PUINT_32 pu4SetInfoLen);
+
+WLAN_STATUS
+wlanoidSetFwRoamingEnable(IN P_ADAPTER_T prAdapter,
+			  IN PVOID pvSetBuffer, IN UINT_32 u4SetBufferLen, OUT PUINT_32 pu4SetInfoLen);
+
+WLAN_STATUS
+wlanoidSetFwRoamingConfig(IN P_ADAPTER_T prAdapter,
+			  IN PVOID pvSetBuffer, IN UINT_32 u4SetBufferLen, OUT PUINT_32 pu4SetInfoLen);
 
 WLAN_STATUS
 wlanoidPacketKeepAlive(IN P_ADAPTER_T prAdapter,

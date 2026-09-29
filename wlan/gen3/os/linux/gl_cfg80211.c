@@ -954,7 +954,9 @@ int mtk_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev, struct cf
 	}
 
 	rNewSsid.u4CenterFreq = sme->channel ? sme->channel->center_freq : 0;
-	rNewSsid.pucBssid = (UINT_8 *)sme->bssid;
+	/* A hint (no pin) is honoured for this join but leaves firmware roaming armed. */
+	rNewSsid.pucBssid = (UINT_8 *)(sme->bssid ? sme->bssid : sme->bssid_hint);
+	rNewSsid.fgBssidIsHint = !sme->bssid && sme->bssid_hint;
 	rNewSsid.pucSsid = (UINT_8 *)sme->ssid;
 	rNewSsid.u4SsidLen = sme->ssid_len;
 	rStatus = kalIoctl(prGlueInfo, wlanoidSetConnect, (PVOID)&rNewSsid, sizeof(PARAM_CONNECT_T),

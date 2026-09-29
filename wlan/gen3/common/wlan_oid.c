@@ -1144,6 +1144,7 @@ wlanoidSetConnect(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4S
 	kalMemZero(prConnSettings->aucBSSID, sizeof(prConnSettings->aucBSSID));
 	prConnSettings->eConnectionPolicy = CONNECT_BY_SSID_ANY;
 	prConnSettings->fgIsConnByBssidIssued = FALSE;
+	prConnSettings->fgBssidIsHint = FALSE;
 
 	if (pParamConn->pucSsid) {
 		prConnSettings->eConnectionPolicy = CONNECT_BY_SSID_BEST_RSSI;
@@ -1159,6 +1160,7 @@ wlanoidSetConnect(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4S
 		    && IS_UCAST_MAC_ADDR(pParamConn->pucBssid)) {
 			prConnSettings->eConnectionPolicy = CONNECT_BY_BSSID;
 			prConnSettings->fgIsConnByBssidIssued = TRUE;
+			prConnSettings->fgBssidIsHint = pParamConn->fgBssidIsHint;
 			COPY_MAC_ADDR(prConnSettings->aucBSSID, pParamConn->pucBssid);
 			if (EQUAL_MAC_ADDR(prAdapter->rWlanInfo.rCurrBssId.arMacAddress, pParamConn->pucBssid))
 				fgEqualBssid = TRUE;
@@ -1438,8 +1440,12 @@ wlanoidSetInfrastructureMode(IN P_ADAPTER_T prAdapter,
 #endif
 
 #if CFG_SUPPORT_802_11W
-	prAdapter->rWifiVar.rAisSpecificBssInfo.fgMgmtProtection = FALSE;
-	prAdapter->rWifiVar.rAisSpecificBssInfo.fgBipKeyInstalled = FALSE;
+	/* A connect while associated is a roam: the old link keeps its PMF
+	   state until the new association recomputes it. */
+	if (kalGetMediaStateIndicated(prGlueInfo) != PARAM_MEDIA_STATE_CONNECTED) {
+		prAdapter->rWifiVar.rAisSpecificBssInfo.fgMgmtProtection = FALSE;
+		prAdapter->rWifiVar.rAisSpecificBssInfo.fgBipKeyInstalled = FALSE;
+	}
 #endif
 
 #if CFG_SUPPORT_WPS2
@@ -10946,6 +10952,44 @@ wlanoidSetRoamingCtrl(
 		pvSetBuffer,
 		u4SetBufferLen
 		);
+}
+
+/* Android's enable/disable of firmware roaming, from the vendor command. */
+WLAN_STATUS
+wlanoidSetFwRoamingEnable(IN P_ADAPTER_T prAdapter,
+			  IN PVOID pvSetBuffer, IN UINT_32 u4SetBufferLen, OUT PUINT_32 pu4SetInfoLen)
+{
+	BOOLEAN fgEnable = *(PUINT_32)pvSetBuffer != 0;
+
+	*pu4SetInfoLen = sizeof(UINT_32);
+#if CFG_SUPPORT_ROAMING
+	nicRoamingUpdateParams(prAdapter, fgEnable);
+	if (!fgEnable)
+		roamingFsmRunEventAbort(prAdapter);
+	else if (kalGetMediaStateIndicated(prAdapter->prGlueInfo) == PARAM_MEDIA_STATE_CONNECTED)
+		roamingFsmRunEventStart(prAdapter);
+#endif
+	DBGLOG(OID, INFO, "firmware roaming %s\n", fgEnable ? "enabled" : "disabled");
+	return WLAN_STATUS_SUCCESS;
+}
+
+WLAN_STATUS
+wlanoidSetFwRoamingConfig(IN P_ADAPTER_T prAdapter,
+			  IN PVOID pvSetBuffer, IN UINT_32 u4SetBufferLen, OUT PUINT_32 pu4SetInfoLen)
+{
+#if CFG_SUPPORT_ROAMING
+	P_PARAM_FW_ROAMING_CONFIG_T prCfg = (P_PARAM_FW_ROAMING_CONFIG_T)pvSetBuffer;
+	P_ROAMING_INFO_T prRoamingFsmInfo = &prAdapter->rWifiVar.rRoamingInfo;
+
+	if (u4SetBufferLen < sizeof(*prCfg))
+		return WLAN_STATUS_INVALID_LENGTH;
+	prRoamingFsmInfo->ucFwBlacklistNum = 0;
+	kalMemCopy(prRoamingFsmInfo->aucFwBlacklist, prCfg->aucBlacklist, sizeof(prCfg->aucBlacklist));
+	prRoamingFsmInfo->ucFwBlacklistNum = prCfg->ucBlacklistNum;
+	DBGLOG(OID, INFO, "firmware roaming blacklist: %u BSSIDs\n", prCfg->ucBlacklistNum);
+#endif
+	*pu4SetInfoLen = u4SetBufferLen;
+	return WLAN_STATUS_SUCCESS;
 }
 
 #ifdef FW_CFG_SUPPORT

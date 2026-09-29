@@ -140,6 +140,7 @@ VOID aisInitializeConnectionSettings(IN P_ADAPTER_T prAdapter, IN P_REG_INFO_T p
 
 	COPY_MAC_ADDR(prConnSettings->aucBSSID, aucAnyBSSID);
 	prConnSettings->fgIsConnByBssidIssued = FALSE;
+	prConnSettings->fgBssidIsHint = FALSE;
 
 	prConnSettings->eReConnectLevel = RECONNECT_LEVEL_MIN;
 	prConnSettings->fgIsConnReqIssued = FALSE;
@@ -2422,7 +2423,9 @@ enum _ENUM_AIS_STATE_T aisFsmJoinCompleteAction(IN struct _ADAPTER_T *prAdapter,
 
 #if CFG_SUPPORT_ROAMING
 			/* if user space roaming is enabled, we should disable driver/fw roaming */
-			if (prAdapter->rWifiVar.rConnSettings.eConnectionPolicy != CONNECT_BY_BSSID)
+			/* A pinned BSSID hands roaming to userspace; a hinted one does not. */
+			if (prAdapter->rWifiVar.rConnSettings.eConnectionPolicy != CONNECT_BY_BSSID ||
+			    prAdapter->rWifiVar.rConnSettings.fgBssidIsHint)
 				roamingFsmRunEventStart(prAdapter);
 #endif /* CFG_SUPPORT_ROAMING */
 			if (aisFsmIsRequestPending(prAdapter, AIS_REQUEST_ROAMING_CONNECT, FALSE) == FALSE)
@@ -3695,6 +3698,13 @@ VOID aisFsmRunEventJoinTimeout(IN P_ADAPTER_T prAdapter, ULONG ulParamPtr)
 			wlanClearScanningResult(prAdapter);
 			eNextState = AIS_STATE_ONLINE_SCAN;
 		}
+#if CFG_SUPPORT_ROAMING
+		/* A roam decided during the window must not wait for the next scan. */
+		else if (aisFsmIsRequestPending(prAdapter, AIS_REQUEST_ROAMING_SEARCH, TRUE) == TRUE)
+			eNextState = AIS_STATE_LOOKING_FOR;
+		else if (aisFsmIsRequestPending(prAdapter, AIS_REQUEST_ROAMING_CONNECT, TRUE) == TRUE)
+			eNextState = AIS_STATE_COLLECT_ESS_INFO;
+#endif
 
 		break;
 

@@ -46,6 +46,15 @@
 ********************************************************************************
 */
 
+/* Nested vendor data must carry a policy on this kernel; RAW_DATA rejects it. */
+const struct nla_policy mtk_roaming_policy[WIFI_ATTRIBUTE_ROAMING_STATE + 1] = {
+	[WIFI_ATTRIBUTE_ROAMING_BLACKLIST_NUM] = {.type = NLA_U32},
+	[WIFI_ATTRIBUTE_ROAMING_BLACKLIST_BSSID] = {.type = NLA_BINARY, .len = MAC_ADDR_LEN},
+	[WIFI_ATTRIBUTE_ROAMING_WHITELIST_NUM] = {.type = NLA_U32},
+	[WIFI_ATTRIBUTE_ROAMING_WHITELIST_SSID] = {.type = NLA_BINARY, .len = 33},
+	[WIFI_ATTRIBUTE_ROAMING_STATE] = {.type = NLA_U32},
+};
+
 static struct nla_policy nla_parse_wifi_policy[WIFI_ATTRIBUTE_RSSI_MONITOR_START + 1] = {
 	[WIFI_ATTRIBUTE_BAND] = {.type = NLA_U32},
 	[WIFI_ATTRIBUTE_NUM_CHANNELS] = {.type = NLA_U32},
@@ -1162,6 +1171,76 @@ int mtk_cfg80211_vendor_set_rssi_monitoring(struct wiphy *wiphy, struct wireless
 
 nla_put_failure:
 	return i4Status;
+}
+
+/* Two u32 of the same attribute: blacklist size, then whitelist size. */
+int mtk_cfg80211_vendor_get_roaming_capabilities(struct wiphy *wiphy, struct wireless_dev *wdev,
+						 const void *data, int data_len)
+{
+	struct sk_buff *skb;
+
+	ASSERT(wiphy);
+	skb = cfg80211_vendor_cmd_alloc_reply_skb(wiphy, 2 * nla_total_size(sizeof(u32)));
+	if (!skb)
+		return -ENOMEM;
+	if (nla_put_u32(skb, WIFI_ATTRIBUTE_ROAMING_CAPABILITIES, ROAMING_FW_BLACKLIST_MAX) < 0 ||
+	    nla_put_u32(skb, WIFI_ATTRIBUTE_ROAMING_CAPABILITIES, 0) < 0) {
+		kfree_skb(skb);
+		return -EFAULT;
+	}
+	DBGLOG(REQ, INFO, "roaming capabilities: blacklist %d, whitelist 0\n", ROAMING_FW_BLACKLIST_MAX);
+	return cfg80211_vendor_cmd_reply(skb);
+}
+
+int mtk_cfg80211_vendor_config_roaming(struct wiphy *wiphy, struct wireless_dev *wdev,
+				       const void *data, int data_len)
+{
+	P_GLUE_INFO_T prGlueInfo;
+	PARAM_FW_ROAMING_CONFIG_T rCfg;
+	const struct nlattr *attr;
+	UINT_32 u4BufLen = 0;
+	int rem;
+
+	ASSERT(wiphy);
+	kalMemZero(&rCfg, sizeof(rCfg));
+	/* An empty payload clears the list. */
+	if (data && data_len > 0)
+	nla_for_each_attr(attr, data, data_len, rem) {
+		if (nla_type(attr) == WIFI_ATTRIBUTE_ROAMING_BLACKLIST_BSSID &&
+		    nla_len(attr) >= MAC_ADDR_LEN && rCfg.ucBlacklistNum < ROAMING_FW_BLACKLIST_MAX) {
+			COPY_MAC_ADDR(rCfg.aucBlacklist[rCfg.ucBlacklistNum], nla_data(attr));
+			DBGLOG(REQ, INFO, "roaming blacklist[%u] " MACSTR "\n", rCfg.ucBlacklistNum,
+			       MAC2STR(rCfg.aucBlacklist[rCfg.ucBlacklistNum]));
+			rCfg.ucBlacklistNum++;
+		}
+	}
+	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
+	if (kalIoctl(prGlueInfo, wlanoidSetFwRoamingConfig, &rCfg, sizeof(rCfg),
+		     FALSE, FALSE, TRUE, &u4BufLen) != WLAN_STATUS_SUCCESS)
+		return -EFAULT;
+	return 0;
+}
+
+/* WIFI_ATTRIBUTE_ROAMING_STATE: 0 = enable, 1 = disable (libhardware_legacy). */
+int mtk_cfg80211_vendor_enable_roaming(struct wiphy *wiphy, struct wireless_dev *wdev,
+				       const void *data, int data_len)
+{
+	P_GLUE_INFO_T prGlueInfo;
+	const struct nlattr *attr;
+	UINT_32 u4Enable = 1, u4BufLen = 0;
+	int rem;
+
+	ASSERT(wiphy);
+	if (!data || !data_len)
+		return -EINVAL;
+	nla_for_each_attr(attr, data, data_len, rem)
+		if (nla_type(attr) == WIFI_ATTRIBUTE_ROAMING_STATE && nla_len(attr) >= sizeof(u32))
+			u4Enable = nla_get_u32(attr) == 0;
+	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
+	if (kalIoctl(prGlueInfo, wlanoidSetFwRoamingEnable, &u4Enable, sizeof(u4Enable),
+		     FALSE, FALSE, TRUE, &u4BufLen) != WLAN_STATUS_SUCCESS)
+		return -EFAULT;
+	return 0;
 }
 
 int mtk_cfg80211_vendor_packet_keep_alive_start(struct wiphy *wiphy, struct wireless_dev *wdev,

@@ -83,6 +83,9 @@ typedef enum {
 	WIFI_SUBCMD_NODFS_SET,                           /* 0x0005 */
 	WIFI_SUBCMD_SET_COUNTRY_CODE,                    /* 0x0006 */
 	WIFI_SUBCMD_SET_RSSI_MONITOR,			 /* 0x0007 */
+	WIFI_SUBCMD_GET_ROAMING_CAPABILITIES,		 /* 0x0008 */
+	WIFI_SUBCMD_CONFIG_ROAMING = 0x000a,		 /* 0x000a */
+	WIFI_SUBCMD_ENABLE_ROAMING,			 /* 0x000b */
 
 	/* Add more sub commands here */
 
@@ -144,7 +147,15 @@ typedef enum {
 
 	WIFI_ATTRIBUTE_MAX_RSSI,
 	WIFI_ATTRIBUTE_MIN_RSSI,
-	WIFI_ATTRIBUTE_RSSI_MONITOR_START
+	WIFI_ATTRIBUTE_RSSI_MONITOR_START,
+
+	/* Numbering shared with the vendor libwifi-hal: 12..17 */
+	WIFI_ATTRIBUTE_ROAMING_CAPABILITIES,
+	WIFI_ATTRIBUTE_ROAMING_BLACKLIST_NUM,
+	WIFI_ATTRIBUTE_ROAMING_BLACKLIST_BSSID,
+	WIFI_ATTRIBUTE_ROAMING_WHITELIST_NUM,
+	WIFI_ATTRIBUTE_ROAMING_WHITELIST_SSID,
+	WIFI_ATTRIBUTE_ROAMING_STATE
 
 } WIFI_ATTRIBUTE;
 
@@ -760,6 +771,17 @@ int mtk_cfg80211_vendor_llstats_get_info(struct wiphy *wiphy, struct wireless_de
 
 int mtk_cfg80211_vendor_set_rssi_monitoring(struct wiphy *wiphy, struct wireless_dev *wdev,
 					    const void *data, int data_len);
+
+extern const struct nla_policy mtk_roaming_policy[WIFI_ATTRIBUTE_ROAMING_STATE + 1];
+
+int mtk_cfg80211_vendor_get_roaming_capabilities(struct wiphy *wiphy, struct wireless_dev *wdev,
+						 const void *data, int data_len);
+
+int mtk_cfg80211_vendor_config_roaming(struct wiphy *wiphy, struct wireless_dev *wdev,
+				       const void *data, int data_len);
+
+int mtk_cfg80211_vendor_enable_roaming(struct wiphy *wiphy, struct wireless_dev *wdev,
+				       const void *data, int data_len);
 
 int mtk_cfg80211_vendor_packet_keep_alive_start(struct wiphy *wiphy, struct wireless_dev *wdev,
 						const void *data, int data_len);

@@ -111,6 +111,7 @@ typedef struct _CONNECTION_SETTINGS_T {
 	UINT_8 ucDelayTimeOfDisconnectEvent;
 
 	BOOLEAN fgIsConnByBssidIssued;
+	BOOLEAN fgBssidIsHint;
 	UINT_8 aucBSSID[MAC_ADDR_LEN];
 
 	BOOLEAN fgIsConnReqIssued;

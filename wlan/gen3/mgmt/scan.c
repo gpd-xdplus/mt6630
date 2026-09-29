@@ -3207,6 +3207,10 @@ try_again:
 				continue;
 			prCandBssDesc = prBssDesc;
 			break;
+#if CFG_SUPPORT_ROAMING
+		} else if (roamingFsmIsFwBlacklisted(prAdapter, prBssDesc->aucBSSID)) {
+			continue;
+#endif
 		} else if (!fgSearchBlackList) {
 			prBssDesc->prBlack = aisQueryBlackList(prAdapter, prBssDesc);
 			if (prBssDesc->prBlack)
