@@ -974,6 +974,7 @@ int mtk_p2p_cfg80211_change_beacon(struct wiphy *wiphy, struct net_device *dev, 
 
 /* ////////////////////////// */
 
+		i4Rslt = 0;
 	} while (FALSE);
 
 	return i4Rslt;
