@@ -75,6 +75,7 @@
 ********************************************************************************
 */
 #if HIF_SDIO_SUPPORT_SUSPEND
+static void xd_eint_pm_hold(int hold);
 static INT32 hif_sdio_suspend(struct device *dev);
 
 static INT32 hif_sdio_resume(struct device *dev);
@@ -1639,6 +1640,7 @@ static INT32 hif_sdio_suspend(struct device *dev)
 #if HIF_SDIO_SUPPORT_WAKEUP
 	sdio_claim_host(func);
 #endif
+	xd_eint_pm_hold(1);
 	HIF_SDIO_INFO_FUNC("set MMC_PM_KEEP_POWER ok\n");
 	return 0;
 }
@@ -1656,6 +1658,7 @@ static INT32 hif_sdio_resume(struct device *dev)
 	func = dev_to_sdio_func(dev);
 	sdio_release_host(func);
 #endif
+	xd_eint_pm_hold(0);
 	HIF_SDIO_INFO_FUNC("do nothing\n");
 
 	return 0;
@@ -2006,6 +2009,23 @@ static void xd_eint_request(void)
 	}
 	xd_eint_irq = irq;
 	HIF_SDIO_INFO_FUNC("WIFI_EINT irq %d armed\n", irq);
+}
+
+/* The EINT thread must not reach a force-suspended host: keep it disabled
+ * from the first function's suspend to the last function's resume. */
+static DEFINE_MUTEX(xd_eint_pm_lock);
+static int xd_eint_pm_holds;
+
+static void xd_eint_pm_hold(int hold)
+{
+	mutex_lock(&xd_eint_pm_lock);
+	if (xd_eint_irq >= 0) {
+		if (hold && !xd_eint_pm_holds++)
+			disable_irq(xd_eint_irq);
+		else if (!hold && xd_eint_pm_holds && !--xd_eint_pm_holds)
+			enable_irq(xd_eint_irq);
+	}
+	mutex_unlock(&xd_eint_pm_lock);
 }
 
 /*!
