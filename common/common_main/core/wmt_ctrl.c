@@ -544,17 +544,8 @@ INT32 wmt_ctrl_stp_open(P_WMT_CTRL_DATA pWmtCtrlData)
 
 INT32 wmt_ctrl_patch_search(P_WMT_CTRL_DATA pWmtCtrlData)
 {
-	P_DEV_WMT pDev = &gDevWmt;	/* single instance */
-	INT32 iRet;
-	UINT8 cmdStr[NAME_MAX + 1] = { 0 };
-
-	osal_snprintf(cmdStr, NAME_MAX, "srh_patch");
-	iRet = wmt_ctrl_ul_cmd(pDev, cmdStr);
-	if (iRet) {
-		WMT_WARN_FUNC("wmt_ctrl_ul_cmd fail(%d)\n", iRet);
-		return -1;
-	}
-	return 0;
+	/* Answered in the kernel; no userspace launcher on this port. */
+	return wmt_dev_patch_search() ? -1 : 0;
 }
 
 

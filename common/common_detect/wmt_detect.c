@@ -26,6 +26,9 @@
 #if MTK_WCN_REMOVE_KO
 #include "conn_drv_init.h"
 #endif
+#include <linux/workqueue.h>
+
+extern int wmt_dev_autoboot(int chip_id);
 #ifdef CONFIG_COMPAT
 #include <linux/compat.h>
 #endif
@@ -257,6 +260,45 @@ ENUM_WMT_CHIP_TYPE wmt_detect_get_chip_type(void)
 }
 
 #ifdef MTK_WCN_COMBO_CHIP_SUPPORT
+/*
+ * Bring the combo chip up without the userspace loader and launcher: detect it
+ * over SDIO, hand the card to the main driver, then run the launcher's setup,
+ * which powers the chip on and downloads its patches.
+ */
+static bool autoboot = true;
+module_param(autoboot, bool, 0444);
+MODULE_PARM_DESC(autoboot, "detect and power on the combo chip at load");
+
+static void wmt_detect_autoboot_fn(struct work_struct *work)
+{
+	int chip_id = -1;
+	int i;
+
+	for (i = 0; i < 10 && chip_id <= 0; i++) {
+		if (wmt_detect_ext_chip_pwr_on() == 0 && wmt_detect_ext_chip_detect() == 0)
+			chip_id = mtk_wcn_wmt_chipid_query();
+		wmt_detect_ext_chip_pwr_off();
+		if (chip_id <= 0)
+			msleep(500);
+	}
+	if (chip_id <= 0) {
+		WMT_DETECT_ERR_FUNC("no combo chip detected\n");
+		return;
+	}
+	WMT_DETECT_INFO_FUNC("combo chip 0x%x\n", chip_id);
+	mtk_wcn_wmt_set_chipid(chip_id);
+#if (MTK_WCN_REMOVE_KO)
+	sdio_detect_exit();
+	if (do_connectivity_driver_init(chip_id)) {
+		WMT_DETECT_ERR_FUNC("driver init failed\n");
+		return;
+	}
+#endif
+	if (wmt_dev_autoboot(chip_id))
+		WMT_DETECT_ERR_FUNC("power on failed\n");
+}
+static DECLARE_WORK(wmt_detect_autoboot_work, wmt_detect_autoboot_fn);
+
 static int wmt_detect_probe(struct platform_device *pdev)
 {
 	int ret = 0;
@@ -265,11 +307,14 @@ static int wmt_detect_probe(struct platform_device *pdev)
 	ret = wmt_gpio_init(pdev);
 	if (-1 == ret)
 		WMT_DETECT_ERR_FUNC("gpio init fail ret:%d\n", ret);
+	else if (autoboot)
+		queue_work(system_unbound_wq, &wmt_detect_autoboot_work);
 	return ret;
 }
 
 static void wmt_detect_remove(struct platform_device *pdev)
 {
+	cancel_work_sync(&wmt_detect_autoboot_work);
 	wmt_gpio_deinit();
 }
 #endif

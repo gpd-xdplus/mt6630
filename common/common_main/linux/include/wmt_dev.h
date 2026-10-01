@@ -28,6 +28,8 @@ INT32 wmt_dev_rx_timeout(P_OSAL_EVENT pEvent);
 INT32 wmt_dev_patch_get(PUINT8 pPatchName, osal_firmware **ppPatch, INT32 padSzBuf);
 INT32 wmt_dev_patch_put(osal_firmware **ppPatch);
 VOID wmt_dev_patch_info_free(VOID);
+INT32 wmt_dev_patch_search(VOID);
+INT32 wmt_dev_autoboot(INT32 chip_id);
 VOID wmt_dev_send_cmd_to_daemon(UINT32 cmd);
 MTK_WCN_BOOL wmt_dev_get_early_suspend_state(VOID);
 extern LONG wmt_dev_tm_temp_query(VOID);

@@ -841,6 +841,136 @@ UINT32 WMT_poll(struct file *filp, poll_table *wait)
 	return mask;
 }
 
+/* Apply an STP/HIF mode word, as WMT_IOCTL_SET_STP_MODE does. */
+static INT32 wmt_dev_set_hif_conf(ULONG arg)
+{
+	INT32 iRet = 0;
+
+	do {
+		P_OSAL_OP pOp;
+		MTK_WCN_BOOL bRet;
+		P_OSAL_SIGNAL pSignal = NULL;
+		P_WMT_HIF_CONF pHif = NULL;
+
+		iRet = wmt_lib_set_hif(arg);
+		if (0 != iRet) {
+			WMT_INFO_FUNC("wmt_lib_set_hif fail (%lu)\n", arg);
+			break;
+		}
+
+		pOp = wmt_lib_get_free_op();
+		if (!pOp) {
+			WMT_INFO_FUNC("get_free_lxop fail\n");
+			break;
+		}
+		pSignal = &pOp->signal;
+		pOp->op.opId = WMT_OPID_HIF_CONF;
+
+		pHif = wmt_lib_get_hif();
+
+		osal_memcpy(&pOp->op.au4OpData[0], pHif, sizeof(WMT_HIF_CONF));
+		pOp->op.u4InfoBit = WMT_OP_HIF_BIT;
+		pSignal->timeoutValue = 0;
+
+		bRet = wmt_lib_put_act_op(pOp);
+		WMT_DBG_FUNC("WMT_OPID_HIF_CONF result(%d)\n", bRet);
+		iRet = (MTK_WCN_BOOL_FALSE == bRet) ? -EFAULT : 0;
+	} while (0);
+	return iRet;
+}
+
+/*
+ * Find the ROM patches for the running chip in /vendor/firmware, the search the
+ * userspace launcher answered "srh_patch" with. A patch header carries, at byte
+ * 22, the firmware version it targets (big-endian; its low byte must match the
+ * chip's) and then four info bytes: patch count in the high nibble of the first,
+ * download sequence in its low nibble, and the patch address in the rest.
+ */
+#define WMT_PATCH_DIR "/vendor/firmware/"
+#define WMT_PATCH_HDR_LEN 28
+INT32 wmt_dev_patch_search(VOID)
+{
+	static const char *const ext[] = { "e1", "e2", "e3_0", "e3_1", "e3_2", "e3_3" };
+	UINT32 chip = wmt_lib_get_icinfo(WMTCHIN_CHIPID);
+	UINT32 fw = wmt_lib_get_icinfo(WMTCHIN_FWVER);
+	P_WMT_PATCH_INFO info;
+	UINT32 total = 0, found = 0, i;
+
+	info = kcalloc(MAX_PATCH_NUM, sizeof(WMT_PATCH_INFO), GFP_KERNEL);
+	if (!info)
+		return -ENOMEM;
+	for (i = 0; i < ARRAY_SIZE(ext); i++) {
+		UINT8 hdr[WMT_PATCH_HDR_LEN];
+		char name[sizeof(info->patchName)];
+		struct file *fp;
+		loff_t pos = 0;
+		ssize_t n;
+		UINT32 seq;
+
+		snprintf(name, sizeof(name), WMT_PATCH_DIR "mt%04x_patch_%s_hdr.bin", chip, ext[i]);
+		fp = filp_open(name, O_RDONLY, 0);
+		if (IS_ERR(fp))
+			continue;
+		n = kernel_read(fp, hdr, sizeof(hdr), &pos);
+		filp_close(fp, NULL);
+		if (n != sizeof(hdr) || (((hdr[22] << 8) | hdr[23]) ^ fw) & 0xff)
+			continue;
+		seq = hdr[24] & 0x0f;
+		if (!total)
+			total = hdr[24] >> 4;
+		if (seq < 1 || seq > MAX_PATCH_NUM || total > MAX_PATCH_NUM)
+			continue;
+		info[seq - 1].dowloadSeq = seq;
+		info[seq - 1].addRess[0] = 0;
+		info[seq - 1].addRess[1] = hdr[25];
+		info[seq - 1].addRess[2] = hdr[26];
+		info[seq - 1].addRess[3] = hdr[27];
+		strscpy(info[seq - 1].patchName, name, sizeof(info->patchName));
+		found++;
+		WMT_INFO_FUNC("patch %u/%u: %s\n", seq, total, name);
+	}
+	if (!total || found != total) {
+		WMT_ERR_FUNC("chip 0x%x fw 0x%x: %u of %u patches found\n", chip, fw, found, total);
+		kfree(info);
+		return -ENOENT;
+	}
+	kfree(pPatchInfo);
+	pPatchInfo = info;
+	pAtchNum = total;
+	wmt_lib_set_patch_num(total);
+	wmt_lib_set_patch_info(pPatchInfo);
+	return 0;
+}
+
+/*
+ * The boot-time setup the userspace launcher did for an SDIO combo chip: chip
+ * id, antenna config, STP over SDIO, no coredump collector, then power the
+ * chip on and keep it on, which downloads the patches.
+ */
+#define WMT_SDIO_HIF_CONF 0x3d090024
+INT32 wmt_dev_autoboot(INT32 chip_id)
+{
+	char cfg[NAME_MAX + 1];
+	INT32 i;
+
+	wmt_lib_merge_if_flag_ctrl(chip_id == 0x6628 || chip_id == 0x6630 || chip_id == 0x6632);
+	snprintf(cfg, sizeof(cfg), WMT_PATCH_DIR "mt%04x_ant_m1.cfg", chip_id);
+	wmt_conf_set_cfg_file(cfg);
+	if (wmt_dev_set_hif_conf(WMT_SDIO_HIF_CONF))
+		WMT_ERR_FUNC("hif conf 0x%x failed\n", WMT_SDIO_HIF_CONF);
+	mtk_wcn_stp_coredump_flag_ctrl(0);
+	wmt_lib_set_stp_wmt_last_close(0);
+	for (i = 0; i < 20; i++) {
+		if (mtk_wcn_wmt_func_on(WMTDRV_TYPE_LPBK) == MTK_WCN_BOOL_TRUE)
+			return 0;
+		mtk_wcn_wmt_func_off(WMTDRV_TYPE_LPBK);
+		WMT_WARN_FUNC("power on 0x%x failed, retry %d\n", chip_id, i + 1);
+		msleep(1000);
+	}
+	return -EIO;
+}
+EXPORT_SYMBOL(wmt_dev_autoboot);
+
 /* INT32 WMT_ioctl(struct inode *inode, struct file *filp, UINT32 cmd, unsigned long arg) */
 LONG WMT_unlocked_ioctl(struct file *filp, UINT32 cmd, ULONG arg)
 {
@@ -867,37 +997,7 @@ LONG WMT_unlocked_ioctl(struct file *filp, UINT32 cmd, ULONG arg)
 		}
 		break;
 	case WMT_IOCTL_SET_STP_MODE:	/* stp/hif/fm mode */
-		/* set hif conf */
-		do {
-			P_OSAL_OP pOp;
-			MTK_WCN_BOOL bRet;
-			P_OSAL_SIGNAL pSignal = NULL;
-			P_WMT_HIF_CONF pHif = NULL;
-
-			iRet = wmt_lib_set_hif(arg);
-			if (0 != iRet) {
-				WMT_INFO_FUNC("wmt_lib_set_hif fail (%lu)\n", arg);
-				break;
-			}
-
-			pOp = wmt_lib_get_free_op();
-			if (!pOp) {
-				WMT_INFO_FUNC("get_free_lxop fail\n");
-				break;
-			}
-			pSignal = &pOp->signal;
-			pOp->op.opId = WMT_OPID_HIF_CONF;
-
-			pHif = wmt_lib_get_hif();
-
-			osal_memcpy(&pOp->op.au4OpData[0], pHif, sizeof(WMT_HIF_CONF));
-			pOp->op.u4InfoBit = WMT_OP_HIF_BIT;
-			pSignal->timeoutValue = 0;
-
-			bRet = wmt_lib_put_act_op(pOp);
-			WMT_DBG_FUNC("WMT_OPID_HIF_CONF result(%d)\n", bRet);
-			iRet = (MTK_WCN_BOOL_FALSE == bRet) ? -EFAULT : 0;
-		} while (0);
+		iRet = wmt_dev_set_hif_conf(arg);
 		break;
 	case WMT_IOCTL_FUNC_ONOFF_CTRL:	/* test turn on/off func */
 		do {
