@@ -302,7 +302,7 @@ static INT32 wmt_conf_parse(P_DEV_WMT pWmtDev, const PINT8 pInBuf, UINT32 size)
 	INT32 i = 0;
 	PINT8 pa = NULL;
 
-	pBuf = osal_malloc(size);
+	pBuf = osal_malloc(size + 1);	/* + the terminator written below */
 	if (!pBuf)
 		return -1;
 
@@ -483,10 +483,12 @@ INT32 wmt_conf_read_file(VOID)
 */
 		return ret;
 	}
-	WMT_ERR_FUNC("read %s file fails\n", &(gDevWmt.cWmtcfgName[0]));
-	osal_assert(0);
-	gDevWmt.rWmtGenConf.cfgExist = 0;
-	return ret;
+	/* No config file: the values the GPD XD+ shipped in mt6630_ant_m1.cfg. */
+	WMT_INFO_FUNC("no %s, using built-in values\n", &(gDevWmt.cWmtcfgName[0]));
+	gDevWmt.rWmtGenConf.coex_wmt_ant_mode = 1;
+	gDevWmt.rWmtGenConf.sdio_driving_cfg = 0x00077777;
+	gDevWmt.rWmtGenConf.cfgExist = 1;
+	return 0;
 }
 
 P_WMT_GEN_CONF wmt_conf_get_cfg(VOID)
