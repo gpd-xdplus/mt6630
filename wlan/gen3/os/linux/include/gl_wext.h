@@ -218,6 +218,9 @@ struct iw_pmksa {
 
 #endif /* WIRELESS_EXT < 18 */
 
+/* Driver-local: wireless extensions predate WPA3. */
+#define IW_AUTH_WPA_VERSION_WPA3        0x00000008
+
 #if WIRELESS_EXT < 17
 /* Statistics flags (bitmask in updated) */
 #define IW_QUAL_QUAL_UPDATED    0x1	/* Value was updated since last read */

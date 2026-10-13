@@ -686,6 +686,9 @@ int mtk_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev, struct cf
 	case NL80211_MFP_REQUIRED:
 		prGlueInfo->rWpaInfo.u4Mfp = IW_AUTH_MFP_REQUIRED;
 		break;
+	case NL80211_MFP_OPTIONAL:
+		prGlueInfo->rWpaInfo.u4Mfp = IW_AUTH_MFP_OPTIONAL;
+		break;
 	default:
 		prGlueInfo->rWpaInfo.u4Mfp = IW_AUTH_MFP_DISABLED;
 		break;
@@ -695,6 +698,8 @@ int mtk_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev, struct cf
 
 	if (sme->crypto.wpa_versions & NL80211_WPA_VERSION_1)
 		prGlueInfo->rWpaInfo.u4WpaVersion = IW_AUTH_WPA_VERSION_WPA;
+	else if (sme->crypto.wpa_versions & NL80211_WPA_VERSION_3)
+		prGlueInfo->rWpaInfo.u4WpaVersion = IW_AUTH_WPA_VERSION_WPA3;
 	else if (sme->crypto.wpa_versions & NL80211_WPA_VERSION_2)
 		prGlueInfo->rWpaInfo.u4WpaVersion = IW_AUTH_WPA_VERSION_WPA2;
 	else
@@ -812,7 +817,29 @@ int mtk_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev, struct cf
 				DBGLOG(REQ, WARN, "invalid auth mode (%d)\n", eAuthMode);
 				return -EINVAL;
 			}
+		} else if (prGlueInfo->rWpaInfo.u4WpaVersion == IW_AUTH_WPA_VERSION_WPA3) {
+			/* WPA3-Personal: SAE only, and PMF is mandatory with it. */
+			switch (sme->crypto.akm_suites[0]) {
+#if CFG_SUPPORT_802_11W
+			case WLAN_AKM_SUITE_SAE:
+				eAuthMode = AUTH_MODE_WPA2_SAE;
+				u4AkmSuite = RSN_AKM_SUITE_SAE;
+				prGlueInfo->rWpaInfo.u4Mfp = IW_AUTH_MFP_REQUIRED;
+				break;
+#endif
+			default:
+				DBGLOG(REQ, WARN, "unsupported WPA3 AKM 0x%08x\n", sme->crypto.akm_suites[0]);
+				return -EINVAL;
+			}
 		}
+	}
+
+	/* A WPA/RSN connect names its AKM; without one eAuthMode is never set. */
+	if (prGlueInfo->rWpaInfo.u4WpaVersion != IW_AUTH_WPA_VERSION_DISABLED &&
+	    !sme->crypto.n_akm_suites) {
+		DBGLOG(REQ, WARN, "WPA version 0x%x without an AKM suite\n",
+		       prGlueInfo->rWpaInfo.u4WpaVersion);
+		return -EINVAL;
 	}
 
 	if (prGlueInfo->rWpaInfo.u4WpaVersion == IW_AUTH_WPA_VERSION_DISABLED) {
