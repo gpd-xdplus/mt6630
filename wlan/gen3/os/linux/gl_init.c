@@ -1354,6 +1354,34 @@ static int wlanSiocDevPrivate(struct net_device *prDev, struct ifreq *prIfReq,
 }
 #endif
 
+/*
+ * Connected MAC randomisation: the AIS BSS hands its own address to the
+ * firmware each time it activates, so a change made while down takes effect.
+ */
+static int wlanSetMacAddress(struct net_device *prDev, void *addr)
+{
+	struct sockaddr *sa = addr;
+	P_GLUE_INFO_T prGlueInfo = *((P_GLUE_INFO_T *) netdev_priv(prDev));
+	P_ADAPTER_T prAdapter;
+
+	if (netif_running(prDev))
+		return -EBUSY;
+	if (!is_valid_ether_addr(sa->sa_data))
+		return -EADDRNOTAVAIL;
+	if (!prGlueInfo || !prGlueInfo->prAdapter)
+		return -ENODEV;
+	prAdapter = prGlueInfo->prAdapter;
+	if (prAdapter->prAisBssInfo &&
+	    IS_NET_ACTIVE(prAdapter, prAdapter->prAisBssInfo->ucBssIndex))
+		return -EBUSY;
+
+	COPY_MAC_ADDR(prAdapter->rWifiVar.aucMacAddress, sa->sa_data);
+	if (prAdapter->prAisBssInfo)
+		COPY_MAC_ADDR(prAdapter->prAisBssInfo->aucOwnMacAddr, sa->sa_data);
+	eth_hw_addr_set(prDev, sa->sa_data);
+	return 0;
+}
+
 static const struct net_device_ops wlan_netdev_ops = {
 	.ndo_open = wlanOpen,
 	.ndo_stop = wlanStop,
@@ -1367,6 +1395,7 @@ static const struct net_device_ops wlan_netdev_ops = {
 	.ndo_init = wlanInit,
 	.ndo_uninit = wlanUninit,
 	.ndo_select_queue = wlanSelectQueue,
+	.ndo_set_mac_address = wlanSetMacAddress,
 };
 
 static void createWirelessDevice(void)
