@@ -1901,42 +1901,74 @@ int set_p2p_mode_handler(struct net_device *netdev, PARAM_CUSTOM_P2P_SET_STRUCT_
 }
 
 /*
- * RAM code V1.122.17927 sends a keep-alive Null to the AP every 30 s, and each
- * one leaves the radio transmitting corrupted frames and deaf for seconds. Its
- * aging timer callback is patched to skip the send and keep re-arming; the two
- * words are checked first, so any other firmware build is left untouched.
+ * The MT6630 RAM code sends a keep-alive Null to the AP every 30 s, and each one
+ * leaves the radio transmitting corrupted frames and deaf for seconds. Its aging
+ * timer callback is patched to skip the send and keep re-arming; both words are
+ * checked first, so an unknown firmware build is left untouched.
  */
 extern INT_32 wmt_lib_reg_rw(UINT_32 isWrite, UINT_32 offset, PUINT_32 pvalue, UINT_32 mask);
 
-#define XD_FW_KA_SEND_ADDR	0x0009f460
-#define XD_FW_KA_SEND_WORD	0xf4b8ff49	/* jal 0x96648, the Null send */
-#define XD_FW_KA_REARM_ADDR	0x0009f484
-#define XD_FW_KA_REARM_WORD	0xe8030044	/* movi a0,1000 */
+struct xdFwKeepAlive {
+	UINT_32 u4SendAddr, u4SendWord;		/* jal to the Null send */
+	UINT_32 u4RearmAddr, u4RearmWord;	/* movi a0,1000 */
+};
+
+static const struct xdFwKeepAlive arXdFwKeepAlive[] = {
+	{ 0x0009f460, 0xf4b8ff49, 0x0009f484, 0xe8030044 },	/* V1.122.17927 */
+	{ 0x0009f944, 0x8cbbff49, 0x0009f968, 0xe8030044 },	/* build 2019-04-11 */
+};
+
 #define XD_FW_KA_PATCH_WORD	0x00000044	/* movi a0,0: no send, no failure */
 
-static VOID xdFwSkipKeepAliveNull(VOID)
-{
-	UINT_32 u4Send = 0, u4Rearm = 0, u4Patch = XD_FW_KA_PATCH_WORD;
+static UINT_32 u4XdFwKaTry;
+static void xdFwKeepAliveWork(struct work_struct *work);
+static DECLARE_DELAYED_WORK(xdFwKaWork, xdFwKeepAliveWork);
 
-	if (wmt_lib_reg_rw(0, XD_FW_KA_SEND_ADDR, &u4Send, 0xffffffff) ||
-	    wmt_lib_reg_rw(0, XD_FW_KA_REARM_ADDR, &u4Rearm, 0xffffffff)) {
-		DBGLOG(INIT, WARN, "firmware keep-alive patch: read failed\n");
-		return;
+#define XD_FW_KA_TRIES		240	/* 250 ms apart */
+
+/*
+ * Returns TRUE once done. While the Wi-Fi CPU sleeps its memory reads as zero
+ * and writes may be dropped, so a write counts only once read back.
+ */
+static BOOLEAN xdFwSkipKeepAliveNull(BOOLEAN fgLastTry)
+{
+	const struct xdFwKeepAlive *prKa;
+	UINT_32 u4Send, u4Rearm, u4Patch;
+	UINT_32 i;
+
+	for (i = 0; i < ARRAY_SIZE(arXdFwKeepAlive); i++) {
+		prKa = &arXdFwKeepAlive[i];
+		u4Send = u4Rearm = 0;
+		if (wmt_lib_reg_rw(0, prKa->u4SendAddr, &u4Send, 0xffffffff) ||
+		    wmt_lib_reg_rw(0, prKa->u4RearmAddr, &u4Rearm, 0xffffffff)) {
+			DBGLOG(INIT, WARN, "firmware keep-alive patch: read failed\n");
+			return TRUE;
+		}
+		if (u4Rearm != prKa->u4RearmWord)
+			continue;
+		if (u4Send == XD_FW_KA_PATCH_WORD) {
+			DBGLOG(INIT, WARN, "firmware keep-alive Null send disabled (build %u, try %u)\n",
+			       i, u4XdFwKaTry);
+			return TRUE;
+		}
+		if (u4Send != prKa->u4SendWord)
+			continue;
+		u4Patch = XD_FW_KA_PATCH_WORD;
+		wmt_lib_reg_rw(1, prKa->u4SendAddr, &u4Patch, 0xffffffff);
+		return FALSE;	/* the next try reads it back */
 	}
-	if (u4Send != XD_FW_KA_SEND_WORD || u4Rearm != XD_FW_KA_REARM_WORD) {
-		DBGLOG(INIT, WARN, "firmware keep-alive patch skipped: 0x%08x 0x%08x\n", u4Send, u4Rearm);
-		return;
-	}
-	if (wmt_lib_reg_rw(1, XD_FW_KA_SEND_ADDR, &u4Patch, 0xffffffff) == 0)
-		DBGLOG(INIT, WARN, "firmware keep-alive Null send disabled\n");
+	if (fgLastTry)
+		DBGLOG(INIT, WARN, "firmware keep-alive patch skipped: unknown or sleeping firmware\n");
+	return FALSE;
 }
 
 /* Probe runs inside the WMT daemon, which serves these reads: defer them. */
 static void xdFwKeepAliveWork(struct work_struct *work)
 {
-	xdFwSkipKeepAliveNull();
+	u4XdFwKaTry++;
+	if (!xdFwSkipKeepAliveNull(u4XdFwKaTry >= XD_FW_KA_TRIES) && u4XdFwKaTry < XD_FW_KA_TRIES)
+		schedule_delayed_work(&xdFwKaWork, msecs_to_jiffies(250));
 }
-static DECLARE_DELAYED_WORK(xdFwKaWork, xdFwKeepAliveWork);
 
 /*----------------------------------------------------------------------------*/
 /*!
@@ -2083,8 +2115,10 @@ static INT_32 wlanProbe(PVOID pvData)
 			} else {
 				if (wlanAdapterStart(prAdapter, prRegInfo, prFwBuffer, u4FwSize) != WLAN_STATUS_SUCCESS)
 					i4Status = -EIO;
-				else
+				else {
+					u4XdFwKaTry = 0;
 					schedule_delayed_work(&xdFwKaWork, msecs_to_jiffies(500));
+				}
 			}
 
 			kalFirmwareImageUnmapping(prGlueInfo, NULL, prFwBuffer);
@@ -2309,6 +2343,7 @@ static VOID wlanRemove(VOID)
 	P_ADAPTER_T prAdapter = NULL;
 
 	DBGLOG(INIT, INFO, "Remove wlan!\n");
+	u4XdFwKaTry = XD_FW_KA_TRIES;	/* a running try must not re-arm */
 	cancel_delayed_work(&xdFwKaWork);
 
 	/* 4 <0> Sanity check */
