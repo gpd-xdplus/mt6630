@@ -268,6 +268,120 @@ VOID wlanAdapterDestroy(IN P_ADAPTER_T prAdapter)
 	kalMemFree(prAdapter, VIR_MEM_TYPE, sizeof(ADAPTER_T));
 }
 
+#if CFG_ENABLE_FW_DIVIDED_DOWNLOAD && !defined(MT6797)
+/*
+ * The MT6630 RAM code sends a keep-alive Null to the AP every 30 s, and each one
+ * leaves the radio transmitting corrupted frames and deaf for seconds. Before
+ * Wi-Fi start the ROM loader still serves memory access, so the send in the
+ * aging timer callback becomes movi a0,0 before the firmware first runs.
+ */
+struct xdFwKeepAlive {
+	UINT_32 u4Crc;		/* RAM code header CRC */
+	UINT_32 u4SendAddr;
+	UINT_32 u4SendWord;	/* jal to the Null send */
+};
+
+static const struct xdFwKeepAlive arXdFwKeepAlive[] = {
+	{ 0x38c8227a, 0x0009f460, 0xf4b8ff49 },	/* V1.122.17927, 2017-07-14 */
+	{ 0x26a69fb4, 0x0009f944, 0x8cbbff49 },	/* 2019-04-11 */
+};
+
+#define XD_FW_KA_PATCH_WORD	0x00000044	/* movi a0,0: no send, no failure */
+
+static WLAN_STATUS wlanXdInitAccessReg(IN P_ADAPTER_T prAdapter, IN BOOLEAN fgSet, IN UINT_32 u4Addr,
+				       IN OUT PUINT_32 pu4Data)
+{
+	P_CMD_INFO_T prCmdInfo;
+	P_INIT_HIF_TX_HEADER_T prInitHifTxHeader;
+	P_INIT_CMD_ACCESS_REG prCmd;
+	UINT_8 aucBuffer[sizeof(INIT_HIF_RX_HEADER_T) + sizeof(INIT_EVENT_ACCESS_REG)];
+	P_INIT_HIF_RX_HEADER_T prRx = (P_INIT_HIF_RX_HEADER_T) aucBuffer;
+	UINT_32 u4RxLen = 0;
+	UINT_8 ucSeq;
+	WLAN_STATUS u4Status = WLAN_STATUS_SUCCESS;
+
+	prCmdInfo = cmdBufAllocateCmdInfo(prAdapter, sizeof(INIT_HIF_TX_HEADER_T) + sizeof(INIT_CMD_ACCESS_REG));
+	if (!prCmdInfo)
+		return WLAN_STATUS_FAILURE;
+	prCmdInfo->u2InfoBufLen = sizeof(INIT_HIF_TX_HEADER_T) + sizeof(INIT_CMD_ACCESS_REG);
+	ucSeq = nicIncreaseCmdSeqNum(prAdapter);
+
+	prInitHifTxHeader = (P_INIT_HIF_TX_HEADER_T) (prCmdInfo->pucInfoBuffer);
+	prInitHifTxHeader->u2TxByteCount = prCmdInfo->u2InfoBufLen;
+	prInitHifTxHeader->u2PQ_ID = INIT_CMD_PQ_ID;
+	prInitHifTxHeader->rInitWifiCmd.ucCID = INIT_CMD_ID_ACCESS_REG;
+	prInitHifTxHeader->rInitWifiCmd.ucPktTypeID = INIT_CMD_PACKET_TYPE_ID;
+	prInitHifTxHeader->rInitWifiCmd.ucReserved = 0;
+	prInitHifTxHeader->rInitWifiCmd.ucSeqNum = ucSeq;
+
+	prCmd = (P_INIT_CMD_ACCESS_REG) (prInitHifTxHeader->rInitWifiCmd.aucBuffer);
+	kalMemZero(prCmd, sizeof(*prCmd));
+	prCmd->ucSetQuery = fgSet ? 1 : 0;
+	prCmd->u4Address = u4Addr;
+	prCmd->u4Data = fgSet ? *pu4Data : 0;
+
+	while (1) {
+		if (nicTxAcquireResource(prAdapter, TC4_INDEX,
+					 nicTxGetPageCount(prCmdInfo->u2InfoBufLen, TRUE)) == WLAN_STATUS_RESOURCES) {
+			if (nicTxPollingResource(prAdapter, TC4_INDEX) != WLAN_STATUS_SUCCESS) {
+				u4Status = WLAN_STATUS_FAILURE;
+				break;
+			}
+			continue;
+		}
+		if (nicTxInitCmd(prAdapter, prCmdInfo) != WLAN_STATUS_SUCCESS)
+			u4Status = WLAN_STATUS_FAILURE;
+		break;
+	}
+	cmdBufFreeCmdInfo(prAdapter, prCmdInfo);
+	if (u4Status != WLAN_STATUS_SUCCESS)
+		return u4Status;
+
+	/* A query answers with the word, a set with a command result. */
+	if (nicRxWaitResponse(prAdapter, 0, aucBuffer, sizeof(aucBuffer), &u4RxLen) != WLAN_STATUS_SUCCESS ||
+	    prRx->rInitWifiEvent.ucSeqNum != ucSeq)
+		return WLAN_STATUS_FAILURE;
+	if (!fgSet && prRx->rInitWifiEvent.ucEID == INIT_EVENT_ID_ACCESS_REG) {
+		P_INIT_EVENT_ACCESS_REG prEvt = (P_INIT_EVENT_ACCESS_REG) prRx->rInitWifiEvent.aucBuffer;
+
+		if (prEvt->u4Address != u4Addr)
+			return WLAN_STATUS_FAILURE;
+		*pu4Data = prEvt->u4Data;
+		return WLAN_STATUS_SUCCESS;
+	}
+	if (fgSet && prRx->rInitWifiEvent.ucEID == INIT_EVENT_ID_CMD_RESULT &&
+	    ((P_INIT_EVENT_CMD_RESULT) prRx->rInitWifiEvent.aucBuffer)->ucStatus == 0)
+		return WLAN_STATUS_SUCCESS;
+	return WLAN_STATUS_FAILURE;
+}
+
+static VOID wlanXdFwSkipKeepAliveNull(IN P_ADAPTER_T prAdapter, IN P_FIRMWARE_DIVIDED_DOWNLOAD_T prFwHead)
+{
+	const struct xdFwKeepAlive *prKa;
+	UINT_32 i, u4Word = 0, u4Patch = XD_FW_KA_PATCH_WORD;
+
+	for (i = 0; i < ARRAY_SIZE(arXdFwKeepAlive); i++) {
+		prKa = &arXdFwKeepAlive[i];
+		if (prFwHead->u4CRC != prKa->u4Crc)
+			continue;
+		if (wlanXdInitAccessReg(prAdapter, FALSE, prKa->u4SendAddr, &u4Word) != WLAN_STATUS_SUCCESS ||
+		    u4Word != prKa->u4SendWord) {
+			DBGLOG(INIT, WARN, "firmware keep-alive patch skipped: read 0x%08x\n", u4Word);
+			return;
+		}
+		u4Word = 0;
+		if (wlanXdInitAccessReg(prAdapter, TRUE, prKa->u4SendAddr, &u4Patch) == WLAN_STATUS_SUCCESS &&
+		    wlanXdInitAccessReg(prAdapter, FALSE, prKa->u4SendAddr, &u4Word) == WLAN_STATUS_SUCCESS &&
+		    u4Word == XD_FW_KA_PATCH_WORD)
+			DBGLOG(INIT, WARN, "firmware keep-alive Null send disabled\n");
+		else
+			DBGLOG(INIT, ERROR, "firmware keep-alive patch failed: read back 0x%08x\n", u4Word);
+		return;
+	}
+	DBGLOG(INIT, WARN, "firmware keep-alive patch skipped: unknown build, crc 0x%08x\n", prFwHead->u4CRC);
+}
+#endif
+
 /*----------------------------------------------------------------------------*/
 /*!
 * \brief Initialize the adapter. The sequence is
@@ -450,6 +564,10 @@ wlanAdapterStart(IN P_ADAPTER_T prAdapter,
 				}
 			}
 
+#if CFG_ENABLE_FW_DIVIDED_DOWNLOAD && !defined(MT6797)
+			if (u4Status == WLAN_STATUS_SUCCESS && fgValidHead)
+				wlanXdFwSkipKeepAliveNull(prAdapter, prFwHead);
+#endif
 			/* escape to top */
 			if (u4Status != WLAN_STATUS_SUCCESS) {
 				DBGLOG(INIT, ERROR, "Download ram code fail!\n");

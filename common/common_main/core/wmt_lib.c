@@ -1516,8 +1516,6 @@ INT32 wmt_lib_reg_rw(UINT32 isWrite, UINT32 offset, PUINT32 pvalue, UINT32 mask)
 
 	return -1;
 }
-/* The Wi-Fi driver patches firmware RAM through this. */
-EXPORT_SYMBOL(wmt_lib_reg_rw);
 
 INT32 wmt_lib_efuse_rw(UINT32 isWrite, UINT32 offset, PUINT32 pvalue, UINT32 mask)
 {
