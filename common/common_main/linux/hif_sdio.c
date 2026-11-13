@@ -2015,6 +2015,9 @@ static void xd_eint_request(void)
 		return;
 	}
 	xd_eint_irq = irq;
+	/* As the vendor did: the card wakes the SoC (WoW, PNO match). */
+	if (enable_irq_wake(irq))
+		HIF_SDIO_WARN_FUNC("WIFI_EINT irq %d cannot wake\n", irq);
 	HIF_SDIO_INFO_FUNC("WIFI_EINT irq %d armed\n", irq);
 }
 
