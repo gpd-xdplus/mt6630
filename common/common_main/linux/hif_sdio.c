@@ -1956,6 +1956,28 @@ static unsigned int xd_eint_irqs;
 module_param(xd_eint_irqs, uint, 0444);
 static int xd_eint_irq = -1;
 
+/*
+ * Whether WIFI_EINT may wake the SoC. Off: the card interrupts several times
+ * a second while idle, so armed it keeps a suspended device awake.
+ */
+static bool xd_eint_wake;
+
+static int xd_eint_wake_set(const char *val, const struct kernel_param *kp)
+{
+	bool was = xd_eint_wake;
+	int ret = param_set_bool(val, kp);
+
+	if (ret || xd_eint_irq < 0 || was == xd_eint_wake)
+		return ret;
+	return xd_eint_wake ? enable_irq_wake(xd_eint_irq) : disable_irq_wake(xd_eint_irq);
+}
+
+static const struct kernel_param_ops xd_eint_wake_ops = {
+	.set = xd_eint_wake_set,
+	.get = param_get_bool,
+};
+module_param_cb(wifi_wake, &xd_eint_wake_ops, &xd_eint_wake, 0644);
+
 static irqreturn_t xd_eint_thread(int irq, void *data)
 {
 	INT32 i, handled = 0;
@@ -2015,8 +2037,7 @@ static void xd_eint_request(void)
 		return;
 	}
 	xd_eint_irq = irq;
-	/* As the vendor did: the card wakes the SoC (WoW, PNO match). */
-	if (enable_irq_wake(irq))
+	if (xd_eint_wake && enable_irq_wake(irq))
 		HIF_SDIO_WARN_FUNC("WIFI_EINT irq %d cannot wake\n", irq);
 	HIF_SDIO_INFO_FUNC("WIFI_EINT irq %d armed\n", irq);
 }
