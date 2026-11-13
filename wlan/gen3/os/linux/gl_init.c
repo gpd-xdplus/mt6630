@@ -1357,12 +1357,31 @@ static int wlanSiocDevPrivate(struct net_device *prDev, struct ifreq *prIfReq,
 /*
  * Connected MAC randomisation: the AIS BSS hands its own address to the
  * firmware each time it activates, so a change made while down takes effect.
+ * A scan leaves the BSS active; unless connected, deactivate it to change.
  */
+static WLAN_STATUS wlanoidXdSetMacAddr(P_ADAPTER_T prAdapter, PVOID pvBuf,
+				       UINT_32 u4BufLen, PUINT_32 pu4Len)
+{
+	P_BSS_INFO_T prAis = prAdapter->prAisBssInfo;
+
+	*pu4Len = MAC_ADDR_LEN;
+	if (prAis && prAis->eConnectionState == PARAM_MEDIA_STATE_CONNECTED)
+		return WLAN_STATUS_FAILURE;
+	if (prAis && IS_NET_ACTIVE(prAdapter, prAis->ucBssIndex)) {
+		UNSET_NET_ACTIVE(prAdapter, prAis->ucBssIndex);
+		nicDeactivateNetwork(prAdapter, prAis->ucBssIndex);
+	}
+	COPY_MAC_ADDR(prAdapter->rWifiVar.aucMacAddress, pvBuf);
+	if (prAis)
+		COPY_MAC_ADDR(prAis->aucOwnMacAddr, pvBuf);
+	return WLAN_STATUS_SUCCESS;
+}
+
 static int wlanSetMacAddress(struct net_device *prDev, void *addr)
 {
 	struct sockaddr *sa = addr;
 	P_GLUE_INFO_T prGlueInfo = *((P_GLUE_INFO_T *) netdev_priv(prDev));
-	P_ADAPTER_T prAdapter;
+	UINT_32 u4Len;
 
 	if (netif_running(prDev))
 		return -EBUSY;
@@ -1370,14 +1389,10 @@ static int wlanSetMacAddress(struct net_device *prDev, void *addr)
 		return -EADDRNOTAVAIL;
 	if (!prGlueInfo || !prGlueInfo->prAdapter)
 		return -ENODEV;
-	prAdapter = prGlueInfo->prAdapter;
-	if (prAdapter->prAisBssInfo &&
-	    IS_NET_ACTIVE(prAdapter, prAdapter->prAisBssInfo->ucBssIndex))
+	if (kalIoctl(prGlueInfo, wlanoidXdSetMacAddr, sa->sa_data, MAC_ADDR_LEN,
+		     FALSE, FALSE, TRUE, &u4Len) != WLAN_STATUS_SUCCESS)
 		return -EBUSY;
 
-	COPY_MAC_ADDR(prAdapter->rWifiVar.aucMacAddress, sa->sa_data);
-	if (prAdapter->prAisBssInfo)
-		COPY_MAC_ADDR(prAdapter->prAisBssInfo->aucOwnMacAddr, sa->sa_data);
 	eth_hw_addr_set(prDev, sa->sa_data);
 	return 0;
 }
