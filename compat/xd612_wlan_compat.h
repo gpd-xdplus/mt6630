@@ -4,6 +4,9 @@
 #define XD612_WLAN_COMPAT_H
 #include <net/cfg80211.h>
 
+/* compat/linux/wakelock.h provides the API that CONFIG_ANDROID used to gate. */
+#define CFG_ENABLE_WAKE_LOCK	1
+
 extern bool xd_wlan_trace;
 #define xd_trace(fmt, ...) do { if (xd_wlan_trace) pr_info(fmt, ##__VA_ARGS__); } while (0)
 

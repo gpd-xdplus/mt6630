@@ -212,7 +212,7 @@ typedef enum _ENUM_KAL_MEM_ALLOCATION_TYPE_E {
 	MEM_TYPE_NUM
 } ENUM_KAL_MEM_ALLOCATION_TYPE;
 
-#if CONFIG_ANDROID		/* Defined in Android kernel source */
+#if CFG_ENABLE_WAKE_LOCK
 typedef struct wake_lock KAL_WAKE_LOCK_T, *P_KAL_WAKE_LOCK_T;
 #define KAL_WAKELOCK_DECLARE(_lock) \
 	struct wake_lock _lock
@@ -400,7 +400,7 @@ struct KAL_HALT_CTRL_T {
 /*----------------------------------------------------------------------------*/
 /* Macros of wake_lock operations for using in Driver Layer                   */
 /*----------------------------------------------------------------------------*/
-#if CONFIG_ANDROID		/* Defined in Android kernel source */
+#if CFG_ENABLE_WAKE_LOCK
 #define KAL_WAKE_LOCK_INIT(_prAdapter, _prWakeLock, _pcName) \
 	wake_lock_init(_prWakeLock, WAKE_LOCK_SUSPEND, _pcName)
 

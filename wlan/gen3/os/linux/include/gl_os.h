@@ -65,6 +65,11 @@
 #define CONFIG_ANDROID      0
 #endif
 
+/* Wake locks need <linux/wakelock.h>: Android kernels, or a compat layer providing it */
+#ifndef CFG_ENABLE_WAKE_LOCK
+#define CFG_ENABLE_WAKE_LOCK    CONFIG_ANDROID
+#endif
+
 /* for CFG80211 IE buffering mechanism */
 #define CFG_CFG80211_IE_BUF_LEN     (512)
 #define GLUE_INFO_WSCIE_LENGTH		500
@@ -81,7 +86,7 @@
 #include <linux/jiffies.h>	/* jiffies */
 #include <linux/delay.h>	/* udelay and mdelay macro */
 
-#if CONFIG_ANDROID
+#if CFG_ENABLE_WAKE_LOCK
 #include <linux/wakelock.h>
 #endif
 
