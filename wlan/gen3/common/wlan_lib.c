@@ -360,6 +360,7 @@ static VOID wlanXdFwSkipKeepAliveNull(IN P_ADAPTER_T prAdapter, IN P_FIRMWARE_DI
 	const struct xdFwKeepAlive *prKa;
 	UINT_32 i, u4Word = 0, u4Patch = XD_FW_KA_PATCH_WORD;
 
+	prAdapter->fgFwKeepAliveNullOff = FALSE;
 	for (i = 0; i < ARRAY_SIZE(arXdFwKeepAlive); i++) {
 		prKa = &arXdFwKeepAlive[i];
 		if (prFwHead->u4CRC != prKa->u4Crc)
@@ -372,9 +373,10 @@ static VOID wlanXdFwSkipKeepAliveNull(IN P_ADAPTER_T prAdapter, IN P_FIRMWARE_DI
 		u4Word = 0;
 		if (wlanXdInitAccessReg(prAdapter, TRUE, prKa->u4SendAddr, &u4Patch) == WLAN_STATUS_SUCCESS &&
 		    wlanXdInitAccessReg(prAdapter, FALSE, prKa->u4SendAddr, &u4Word) == WLAN_STATUS_SUCCESS &&
-		    u4Word == XD_FW_KA_PATCH_WORD)
+		    u4Word == XD_FW_KA_PATCH_WORD) {
+			prAdapter->fgFwKeepAliveNullOff = TRUE;
 			DBGLOG(INIT, WARN, "firmware keep-alive Null send disabled\n");
-		else
+		} else
 			DBGLOG(INIT, ERROR, "firmware keep-alive patch failed: read back 0x%08x\n", u4Word);
 		return;
 	}

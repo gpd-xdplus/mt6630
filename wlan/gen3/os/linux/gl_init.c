@@ -1738,6 +1738,107 @@ static VOID wlanNetDestroy(struct wireless_dev *prWdev)
  * path can restore it. Param_PowerModeMax = sentinel for "nothing saved". */
 static UINT_8 g_ucPreSuspendPsProfile = Param_PowerModeMax;
 
+/* With the firmware's keep-alive Null patched out, a silent screen-off station
+ * is aged out by the AP; the firmware sends it one frame it drops per period. */
+static unsigned int suspend_keepalive_sec = 60;
+module_param(suspend_keepalive_sec, uint, 0644);
+MODULE_PARM_DESC(suspend_keepalive_sec, "Screen-off keep-alive to the AP, seconds (0 = off)");
+
+#define SUSPEND_KA_SLOT		0
+#define SUSPEND_KA_CONNECT_DELAY_MS	10000	/* past the 4-way handshake */
+
+static const UINT_8 aucSuspendKaPkt[] = {
+	0x45, 0x00, 0x00, 0x1c, 0x00, 0x00, 0x00, 0x00,	/* IPv4, 28 bytes */
+	0x01, 0x11, 0xb9, 0xd2,				/* TTL 1, UDP, checksum */
+	0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff,	/* 0.0.0.0 -> broadcast */
+	0x00, 0x09, 0x00, 0x09, 0x00, 0x08, 0x00, 0x00,	/* discard, no payload */
+};
+
+static struct {
+	struct delayed_work rWork;
+	P_GLUE_INFO_T prGlueInfo;
+	BOOLEAN fgActive;
+	UINT_32 u4PeriodSec;
+	UINT_8 aucBssid[MAC_ADDR_LEN];
+} rSuspendKa;
+
+static WLAN_STATUS wlanSuspendKeepAliveSet(P_GLUE_INFO_T prGlueInfo, BOOLEAN fgEnable, P_BSS_INFO_T prBss, UINT_32 u4PeriodSec)
+{
+	P_PARAM_PACKET_KEEPALIVE_T prPkt;
+	WLAN_STATUS rStatus;
+	UINT_32 u4BufLen = 0;
+
+	prPkt = (P_PARAM_PACKET_KEEPALIVE_T) kalMemAlloc(sizeof(PARAM_PACKET_KEEPALIVE_T), VIR_MEM_TYPE);
+	if (!prPkt)
+		return WLAN_STATUS_RESOURCES;
+	kalMemZero(prPkt, sizeof(PARAM_PACKET_KEEPALIVE_T));
+	prPkt->enable = fgEnable;
+	prPkt->index = SUSPEND_KA_SLOT;
+	if (fgEnable) {
+		prPkt->u2IpPktLen = sizeof(aucSuspendKaPkt);
+		kalMemCopy(prPkt->pIpPkt, aucSuspendKaPkt, sizeof(aucSuspendKaPkt));
+		COPY_MAC_ADDR(prPkt->ucSrcMacAddr, prBss->aucOwnMacAddr);
+		COPY_MAC_ADDR(prPkt->ucDstMacAddr, prBss->aucBSSID);
+		prPkt->u4PeriodMsec = u4PeriodSec * 1000;
+	}
+	rStatus = kalIoctl(prGlueInfo, wlanoidPacketKeepAlive, prPkt, sizeof(PARAM_PACKET_KEEPALIVE_T),
+			   FALSE, FALSE, TRUE, &u4BufLen);
+	kalMemFree(prPkt, VIR_MEM_TYPE, sizeof(PARAM_PACKET_KEEPALIVE_T));
+	DBGLOG(INIT, INFO, "screen-off keep-alive %s (%us): 0x%x\n",
+	       fgEnable ? "on" : "off", u4PeriodSec, rStatus);
+	return rStatus;
+}
+
+static void wlanSuspendKeepAliveWork(struct work_struct *work)
+{
+	P_GLUE_INFO_T prGlueInfo = rSuspendKa.prGlueInfo;
+	P_BSS_INFO_T prBss;
+	UINT_32 u4Period = READ_ONCE(suspend_keepalive_sec);
+	BOOLEAN fgWant;
+
+	if (!prGlueInfo || !prGlueInfo->prAdapter || (prGlueInfo->ulFlag & GLUE_FLAG_HALT))
+		return;
+	prBss = prGlueInfo->prAdapter->prAisBssInfo;
+	if (!prBss)
+		return;
+
+	fgWant = u4Period && prGlueInfo->prAdapter->fgFwKeepAliveNullOff &&
+		 prGlueInfo->fgIsInSuspendMode &&
+		 prGlueInfo->eParamMediaStateIndicated == PARAM_MEDIA_STATE_CONNECTED;
+
+	if (rSuspendKa.fgActive && (!fgWant || u4Period != rSuspendKa.u4PeriodSec ||
+			       !EQUAL_MAC_ADDR(rSuspendKa.aucBssid, prBss->aucBSSID))) {
+		wlanSuspendKeepAliveSet(prGlueInfo, FALSE, prBss, 0);
+		rSuspendKa.fgActive = FALSE;
+	}
+	if (fgWant && !rSuspendKa.fgActive) {
+		COPY_MAC_ADDR(rSuspendKa.aucBssid, prBss->aucBSSID);
+		rSuspendKa.u4PeriodSec = u4Period;
+		rSuspendKa.fgActive = wlanSuspendKeepAliveSet(prGlueInfo, TRUE, prBss, u4Period) == WLAN_STATUS_SUCCESS;
+	}
+}
+
+VOID wlanSuspendKeepAliveKick(P_GLUE_INFO_T prGlueInfo, BOOLEAN fgConnect)
+{
+	static BOOLEAN fgInit;
+
+	if (!fgInit) {
+		INIT_DELAYED_WORK(&rSuspendKa.rWork, wlanSuspendKeepAliveWork);
+		fgInit = TRUE;
+	}
+	rSuspendKa.prGlueInfo = prGlueInfo;
+	mod_delayed_work(system_wq, &rSuspendKa.rWork,
+			 fgConnect ? msecs_to_jiffies(SUSPEND_KA_CONNECT_DELAY_MS) : 0);
+}
+
+static VOID wlanSuspendKeepAliveStop(VOID)
+{
+	if (rSuspendKa.prGlueInfo)
+		cancel_delayed_work_sync(&rSuspendKa.rWork);
+	rSuspendKa.prGlueInfo = NULL;
+	rSuspendKa.fgActive = FALSE;
+}
+
 VOID wlanSetSuspendMode(P_GLUE_INFO_T prGlueInfo, BOOLEAN fgEnable)
 {
 	struct net_device *prDev = NULL;
@@ -1809,6 +1910,8 @@ VOID wlanSetSuspendMode(P_GLUE_INFO_T prGlueInfo, BOOLEAN fgEnable)
 			DBGLOG(INIT, ERROR,
 			       "suspend: RX filter refresh failed\n");
 	}
+
+	wlanSuspendKeepAliveKick(prGlueInfo, FALSE);
 
 	prDev = prGlueInfo->prDevHandler;
 	if (!prDev)
@@ -2284,6 +2387,7 @@ static VOID wlanRemove(VOID)
 	P_ADAPTER_T prAdapter = NULL;
 
 	DBGLOG(INIT, INFO, "Remove wlan!\n");
+	wlanSuspendKeepAliveStop();
 
 	/* 4 <0> Sanity check */
 	ASSERT(u4WlanDevNum <= CFG_MAX_WLAN_DEVICES);

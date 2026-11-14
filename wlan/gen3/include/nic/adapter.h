@@ -906,6 +906,9 @@ struct _ADAPTER_T {
 	/* Online Scan Option */
 	BOOLEAN fgDisBcnLostDetection;
 
+	/* The firmware's own keep-alive Null is patched out */
+	BOOLEAN fgFwKeepAliveNullOff;
+
 	/* MAC address */
 	PARAM_MAC_ADDRESS rMyMacAddr;
 

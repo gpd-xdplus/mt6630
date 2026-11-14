@@ -964,6 +964,7 @@ kalIndicateStatusAndComplete(IN P_GLUE_INFO_T prGlueInfo, IN WLAN_STATUS eStatus
 	case WLAN_STATUS_MEDIA_CONNECT:
 
 		prGlueInfo->eParamMediaStateIndicated = PARAM_MEDIA_STATE_CONNECTED;
+		wlanSuspendKeepAliveKick(prGlueInfo, TRUE);
 
 		/* indicate assoc event */
 		wlanQueryInformation(prGlueInfo->prAdapter, wlanoidQueryBssid, &arBssid[0], sizeof(arBssid), &bufLen);
@@ -1102,6 +1103,7 @@ kalIndicateStatusAndComplete(IN P_GLUE_INFO_T prGlueInfo, IN WLAN_STATUS eStatus
 		}
 
 		prGlueInfo->eParamMediaStateIndicated = PARAM_MEDIA_STATE_DISCONNECTED;
+		wlanSuspendKeepAliveKick(prGlueInfo, FALSE);
 
 		break;
 

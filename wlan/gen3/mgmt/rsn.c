@@ -1996,6 +1996,11 @@ UINT_8 rsnCheckSaQueryTimeout(IN P_ADAPTER_T prAdapter)
 			prAisAbortMsg->ucReasonOfDisconnect = DISCONNECT_REASON_CODE_DISASSOCIATED;
 			prAisAbortMsg->fgDelayIndication = FALSE;
 
+			/* Report the unprotected deauth's reason, not 0. */
+			if (prAdapter->prAisBssInfo->prStaRecOfAP)
+				prAdapter->prAisBssInfo->u2DeauthReason =
+					prAdapter->prAisBssInfo->prStaRecOfAP->u2ReasonCode;
+
 			mboxSendMsg(prAdapter, MBOX_ID_0, (P_MSG_HDR_T) prAisAbortMsg, MSG_SEND_METHOD_BUF);
 		}
 #else
