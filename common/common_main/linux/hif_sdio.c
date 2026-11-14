@@ -1957,10 +1957,10 @@ module_param(xd_eint_irqs, uint, 0444);
 static int xd_eint_irq = -1;
 
 /*
- * Whether WIFI_EINT may wake the SoC. Off: the card interrupts several times
- * a second while idle, so armed it keeps a suspended device awake.
+ * Whether WIFI_EINT may wake the SoC: a PNO match, a beacon loss or traffic for
+ * the station must reach a suspended host, as on any Android phone.
  */
-static bool xd_eint_wake;
+static bool xd_eint_wake = true;
 
 static int xd_eint_wake_set(const char *val, const struct kernel_param *kp)
 {
