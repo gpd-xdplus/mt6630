@@ -1437,6 +1437,9 @@ static void createWirelessDevice(void)
 	prWiphy->max_sched_scan_ssids     = CFG_SCAN_SSID_MAX_NUM;
 	prWiphy->max_match_sets           = CFG_SCAN_SSID_MATCH_MAX_NUM;
 	prWiphy->max_sched_scan_ie_len    = CFG_CFG80211_IE_BUF_LEN;
+	prWiphy->max_sched_scan_plans     = 2;	/* fast phase, then slow */
+	prWiphy->max_sched_scan_plan_interval   = 3600;	/* seconds */
+	prWiphy->max_sched_scan_plan_iterations = 0xff;
 	prWiphy->interface_modes = BIT(NL80211_IFTYPE_STATION) | BIT(NL80211_IFTYPE_ADHOC);
 	prWiphy->bands[IEEE80211_BAND_2GHZ] = &mtk_band_2ghz;
 	/* always assign 5Ghz bands here, if the chip is not support 5Ghz,

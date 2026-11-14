@@ -881,7 +881,8 @@ BOOLEAN
 scnFsmSchedScanRequest(IN P_ADAPTER_T prAdapter,
 		       IN UINT_8 ucSsidNum,
 		       IN P_PARAM_SSID_T prSsid, PINT_8 pcRssiThresold, IN UINT_32 u4IeLength, IN PUINT_8 pucIe,
-		       IN UINT_16 u2Interval, UINT_8 ucChnlNum, PUINT_8 pucChannels)
+		       IN UINT_16 u2FastScanPeriod, IN UINT_8 ucFastScanIteration, IN UINT_16 u2SlowScanPeriod,
+		       UINT_8 ucChnlNum, PUINT_8 pucChannels)
 {
 	P_SCAN_INFO_T prScanInfo;
 	P_NLO_PARAM_T prNloParam;
@@ -911,24 +912,27 @@ scnFsmSchedScanRequest(IN P_ADAPTER_T prAdapter,
 	prScanParam->ucSeqNum++;
 	prScanParam->ucBssIndex = prAdapter->prAisBssInfo->ucBssIndex;
 	prNloParam->fgStopAfterIndication = FALSE;
-	prNloParam->ucFastScanIteration = 1;
-
-	if (u2Interval < SCAN_NLO_DEFAULT_INTERVAL) {
-		u2Interval = SCAN_NLO_DEFAULT_INTERVAL; /* millisecond */
-		DBGLOG(SCN, TRACE, "force interval to SCAN_NLO_DEFAULT_INTERVAL\n");
-	}
+	/* The requested scan plan, no faster than the firmware minimum */
+	if (u2FastScanPeriod < SCAN_NLO_MIN_INTERVAL)
+		u2FastScanPeriod = SCAN_NLO_MIN_INTERVAL;
+	if (u2SlowScanPeriod < u2FastScanPeriod)
+		u2SlowScanPeriod = u2FastScanPeriod;
+	prNloParam->ucFastScanIteration = ucFastScanIteration ? ucFastScanIteration : 1;
 	prAdapter->prAisBssInfo->fgIsPNOEnable = TRUE;
-#if !CFG_SUPPORT_SCN_PSCN
+	/* Activate before the NLO parameters go down: the firmware takes the
+	 * probe source address from the BSS then, and an inactive BSS has none. */
 	if (!IS_NET_ACTIVE(prAdapter, prAdapter->prAisBssInfo->ucBssIndex)) {
 		SET_NET_ACTIVE(prAdapter, prAdapter->prAisBssInfo->ucBssIndex);
 
 		DBGLOG(SCN, INFO, "ACTIVATE AIS from INACTIVE to enable PNO\n");
 		/* sync with firmware */
 		nicActivateNetwork(prAdapter, prAdapter->prAisBssInfo->ucBssIndex);
-	}
+#if CFG_SUPPORT_SCN_PSCN
+		prAdapter->prAisBssInfo->fgIsNetRequestInActive = FALSE;
 #endif
-	prNloParam->u2FastScanPeriod = SCAN_NLO_MIN_INTERVAL; /* use second instead of millisecond for UINT_16*/
-	prNloParam->u2SlowScanPeriod = SCAN_NLO_MAX_INTERVAL;
+	}
+	prNloParam->u2FastScanPeriod = u2FastScanPeriod;
+	prNloParam->u2SlowScanPeriod = u2SlowScanPeriod;
 
 	if (prScanParam->ucSSIDNum > CFG_SCAN_SSID_MAX_NUM)
 		prScanParam->ucSSIDNum = CFG_SCAN_SSID_MAX_NUM;
@@ -966,10 +970,10 @@ scnFsmSchedScanRequest(IN P_ADAPTER_T prAdapter,
 		prNloParam->rNLONetwork.ucChannelType = NLO_CHANNEL_TYPE_DUAL_BAND;
 	}
 
-	DBGLOG(SCN, INFO, "chnlType %d, chnl Num %d, ssidNum %d, Iteration=%d, FastScanPeriod=%d\n",
+	DBGLOG(SCN, INFO, "chnlType %d, chnl Num %d, ssidNum %d, Iteration=%d, FastScanPeriod=%d, SlowScanPeriod=%d\n",
 		prNloParam->rNLONetwork.ucChannelType,
 		prNloParam->rNLONetwork.ucChnlNum, prNloParam->ucMatchSSIDNum,
-		prNloParam->ucFastScanIteration, prNloParam->u2FastScanPeriod);
+		prNloParam->ucFastScanIteration, prNloParam->u2FastScanPeriod, prNloParam->u2SlowScanPeriod);
 	/* 2. prepare command for sending */
 	prCmdNloReq = (P_CMD_NLO_REQ) cnmMemAlloc(prAdapter, RAM_TYPE_BUF, sizeof(CMD_NLO_REQ) + prScanParam->u2IELen);
 

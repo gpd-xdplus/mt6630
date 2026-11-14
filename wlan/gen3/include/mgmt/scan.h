@@ -700,7 +700,8 @@ BOOLEAN
 scnFsmSchedScanRequest(IN P_ADAPTER_T prAdapter,
 		       IN UINT_8 ucSsidNum,
 		       IN P_PARAM_SSID_T prSsid, PINT_8 pcRssiThresold, IN UINT_32 u4IeLength, IN PUINT_8 pucIe,
-		       IN UINT_16 u2Interval, UINT_8 ucChnlNum, PUINT_8 pucChannels);
+		       IN UINT_16 u2FastScanPeriod, IN UINT_8 ucFastScanIteration, IN UINT_16 u2SlowScanPeriod,
+		       UINT_8 ucChnlNum, PUINT_8 pucChannels);
 
 BOOLEAN scnFsmSchedScanStopRequest(IN P_ADAPTER_T prAdapter);
 

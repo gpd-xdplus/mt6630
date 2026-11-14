@@ -9931,7 +9931,8 @@ wlanoidSetStartSchedScan(IN P_ADAPTER_T prAdapter,
 				   prSchedScanRequest->arSsid,
 				   prSchedScanRequest->acRssiThresold,
 				   prSchedScanRequest->u4IELength,
-				   prSchedScanRequest->pucIE, prSchedScanRequest->u2ScanInterval,
+				   prSchedScanRequest->pucIE, prSchedScanRequest->u2FastScanPeriod,
+				   prSchedScanRequest->ucFastScanIteration, prSchedScanRequest->u2SlowScanPeriod,
 				   prSchedScanRequest->ucChnlNum, prSchedScanRequest->pucChannels) == TRUE)
 		return WLAN_STATUS_SUCCESS;
 	else

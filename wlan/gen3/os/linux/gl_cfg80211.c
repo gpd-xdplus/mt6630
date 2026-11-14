@@ -2234,6 +2234,12 @@ mtk_cfg80211_sched_scan_start(IN struct wiphy *wiphy,
 		prSchedScanRequest->pucIE = (PUINT_8) (request->ie);
 
 	prSchedScanRequest->u2ScanInterval = (UINT_16) min_t(u32, request->scan_plans[0].interval * 1000, 0xffff);
+	/* First plan is the fast phase, the last one runs until stopped */
+	prSchedScanRequest->u2FastScanPeriod = (UINT_16) min_t(u32, request->scan_plans[0].interval, 0xffff);
+	prSchedScanRequest->ucFastScanIteration = request->n_scan_plans > 1 ?
+		(UINT_8) min_t(u32, request->scan_plans[0].iterations, 0xff) : 0;
+	prSchedScanRequest->u2SlowScanPeriod =
+		(UINT_16) min_t(u32, request->scan_plans[request->n_scan_plans - 1].interval, 0xffff);
 
 	prSchedScanRequest->ucChnlNum = (UINT_8)request->n_channels;
 	prSchedScanRequest->pucChannels = kalMemAlloc(request->n_channels, VIR_MEM_TYPE);

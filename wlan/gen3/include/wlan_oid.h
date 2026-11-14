@@ -854,6 +854,9 @@ typedef struct _PARAM_SCHED_SCAN_REQUEST_T {
 	UINT_16 u2ScanInterval;	/* in milliseconds */
 	UINT_8 ucChnlNum;
 	PUINT_8 pucChannels;
+	UINT_16 u2FastScanPeriod;	/* seconds, first scan plan */
+	UINT_8 ucFastScanIteration;	/* scans at the fast period, 0 = only plan */
+	UINT_16 u2SlowScanPeriod;	/* seconds, last scan plan */
 } PARAM_SCHED_SCAN_REQUEST, *P_PARAM_SCHED_SCAN_REQUEST;
 
 #if CFG_SUPPORT_PASSPOINT
