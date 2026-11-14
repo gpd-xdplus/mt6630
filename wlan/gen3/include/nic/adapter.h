@@ -607,6 +607,9 @@ typedef struct _WIFI_VAR_T {
 
 	/* Feature Options */
 	UINT_8 ucQoS;
+#if CFG_SUPPORT_SUSPEND_KEEP_ALIVE
+	UINT_32 u4SuspendKeepAliveSec;	/* 0 = off */
+#endif
 
 	UINT_8 ucStaHt;
 	UINT_8 ucStaVht;

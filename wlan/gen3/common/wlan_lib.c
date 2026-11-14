@@ -268,27 +268,27 @@ VOID wlanAdapterDestroy(IN P_ADAPTER_T prAdapter)
 	kalMemFree(prAdapter, VIR_MEM_TYPE, sizeof(ADAPTER_T));
 }
 
-#if CFG_ENABLE_FW_DIVIDED_DOWNLOAD && !defined(MT6797)
+#if CFG_ENABLE_FW_DIVIDED_DOWNLOAD && !defined(MT6797) && CFG_FW_SKIP_KEEP_ALIVE_NULL
 /*
  * The MT6630 RAM code sends a keep-alive Null to the AP every 30 s, and each one
  * leaves the radio transmitting corrupted frames and deaf for seconds. Before
  * Wi-Fi start the ROM loader still serves memory access, so the send in the
  * aging timer callback becomes movi a0,0 before the firmware first runs.
  */
-struct xdFwKeepAlive {
+typedef struct _FW_KA_NULL_PATCH_T {
 	UINT_32 u4Crc;		/* RAM code header CRC */
 	UINT_32 u4SendAddr;
 	UINT_32 u4SendWord;	/* jal to the Null send */
-};
+} FW_KA_NULL_PATCH_T, *P_FW_KA_NULL_PATCH_T;
 
-static const struct xdFwKeepAlive arXdFwKeepAlive[] = {
+static const FW_KA_NULL_PATCH_T arFwKaNullPatch[] = {
 	{ 0x38c8227a, 0x0009f460, 0xf4b8ff49 },	/* V1.122.17927, 2017-07-14 */
 	{ 0x26a69fb4, 0x0009f944, 0x8cbbff49 },	/* 2019-04-11 */
 };
 
-#define XD_FW_KA_PATCH_WORD	0x00000044	/* movi a0,0: no send, no failure */
+#define FW_KA_NULL_PATCH_WORD	0x00000044	/* movi a0,0: no send, no failure */
 
-static WLAN_STATUS wlanXdInitAccessReg(IN P_ADAPTER_T prAdapter, IN BOOLEAN fgSet, IN UINT_32 u4Addr,
+static WLAN_STATUS wlanInitAccessReg(IN P_ADAPTER_T prAdapter, IN BOOLEAN fgSet, IN UINT_32 u4Addr,
 				       IN OUT PUINT_32 pu4Data)
 {
 	P_CMD_INFO_T prCmdInfo;
@@ -355,25 +355,25 @@ static WLAN_STATUS wlanXdInitAccessReg(IN P_ADAPTER_T prAdapter, IN BOOLEAN fgSe
 	return WLAN_STATUS_FAILURE;
 }
 
-static VOID wlanXdFwSkipKeepAliveNull(IN P_ADAPTER_T prAdapter, IN P_FIRMWARE_DIVIDED_DOWNLOAD_T prFwHead)
+static VOID wlanFwSkipKeepAliveNull(IN P_ADAPTER_T prAdapter, IN P_FIRMWARE_DIVIDED_DOWNLOAD_T prFwHead)
 {
-	const struct xdFwKeepAlive *prKa;
-	UINT_32 i, u4Word = 0, u4Patch = XD_FW_KA_PATCH_WORD;
+	const FW_KA_NULL_PATCH_T *prKa;
+	UINT_32 i, u4Word = 0, u4Patch = FW_KA_NULL_PATCH_WORD;
 
 	prAdapter->fgFwKeepAliveNullOff = FALSE;
-	for (i = 0; i < ARRAY_SIZE(arXdFwKeepAlive); i++) {
-		prKa = &arXdFwKeepAlive[i];
+	for (i = 0; i < ARRAY_SIZE(arFwKaNullPatch); i++) {
+		prKa = &arFwKaNullPatch[i];
 		if (prFwHead->u4CRC != prKa->u4Crc)
 			continue;
-		if (wlanXdInitAccessReg(prAdapter, FALSE, prKa->u4SendAddr, &u4Word) != WLAN_STATUS_SUCCESS ||
+		if (wlanInitAccessReg(prAdapter, FALSE, prKa->u4SendAddr, &u4Word) != WLAN_STATUS_SUCCESS ||
 		    u4Word != prKa->u4SendWord) {
 			DBGLOG(INIT, WARN, "firmware keep-alive patch skipped: read 0x%08x\n", u4Word);
 			return;
 		}
 		u4Word = 0;
-		if (wlanXdInitAccessReg(prAdapter, TRUE, prKa->u4SendAddr, &u4Patch) == WLAN_STATUS_SUCCESS &&
-		    wlanXdInitAccessReg(prAdapter, FALSE, prKa->u4SendAddr, &u4Word) == WLAN_STATUS_SUCCESS &&
-		    u4Word == XD_FW_KA_PATCH_WORD) {
+		if (wlanInitAccessReg(prAdapter, TRUE, prKa->u4SendAddr, &u4Patch) == WLAN_STATUS_SUCCESS &&
+		    wlanInitAccessReg(prAdapter, FALSE, prKa->u4SendAddr, &u4Word) == WLAN_STATUS_SUCCESS &&
+		    u4Word == FW_KA_NULL_PATCH_WORD) {
 			prAdapter->fgFwKeepAliveNullOff = TRUE;
 			DBGLOG(INIT, WARN, "firmware keep-alive Null send disabled\n");
 		} else
@@ -566,9 +566,9 @@ wlanAdapterStart(IN P_ADAPTER_T prAdapter,
 				}
 			}
 
-#if CFG_ENABLE_FW_DIVIDED_DOWNLOAD && !defined(MT6797)
+#if CFG_ENABLE_FW_DIVIDED_DOWNLOAD && !defined(MT6797) && CFG_FW_SKIP_KEEP_ALIVE_NULL
 			if (u4Status == WLAN_STATUS_SUCCESS && fgValidHead)
-				wlanXdFwSkipKeepAliveNull(prAdapter, prFwHead);
+				wlanFwSkipKeepAliveNull(prAdapter, prFwHead);
 #endif
 			/* escape to top */
 			if (u4Status != WLAN_STATUS_SUCCESS) {
@@ -5422,6 +5422,9 @@ VOID wlanInitFeatureOption(IN P_ADAPTER_T prAdapter)
 	/* Feature options will be filled by config file */
 
 	prWifiVar->ucQoS = (UINT_8) wlanCfgGetUint32(prAdapter, "Qos", FEATURE_ENABLED);
+#if CFG_SUPPORT_SUSPEND_KEEP_ALIVE
+	prWifiVar->u4SuspendKeepAliveSec = wlanCfgGetUint32(prAdapter, "SuspendKeepAlive", 60);
+#endif
 
 	prWifiVar->ucStaHt = (UINT_8) wlanCfgGetUint32(prAdapter, "StaHT", FEATURE_ENABLED);
 	prWifiVar->ucStaVht = (UINT_8) wlanCfgGetUint32(prAdapter, "StaVHT", FEATURE_ENABLED);

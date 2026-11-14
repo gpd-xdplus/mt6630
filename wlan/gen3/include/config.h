@@ -662,6 +662,8 @@
 
 #define CFG_SUPPORT_ROAMING         1	/* Roaming System */
 #define CFG_ROAMING_CTRL_BY_SUSPEND 0
+#define CFG_FW_SKIP_KEEP_ALIVE_NULL 1	/* Patch out the RAM code's 30 s keep-alive Null */
+#define CFG_SUPPORT_SUSPEND_KEEP_ALIVE 1	/* Screen-off keep-alive frame to the AP */
 #define CFG_SUPPORT_SWCR            1
 
 #define CFG_SUPPORT_ANTI_PIRACY     1
