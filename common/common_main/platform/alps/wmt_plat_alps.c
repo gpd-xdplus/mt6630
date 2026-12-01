@@ -236,7 +236,7 @@ INT32 wmt_plat_audio_ctrl(CMB_STUB_AIF_X state, CMB_STUB_AIF_CTRL ctrl)
 
 irqreturn_t wmt_plat_bgf_eirq_cb (int irq, void *data)
 {
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].desc) {
 #if CFG_WMT_PS_SUPPORT
 		/* #error "need to disable EINT here" */
 		/* wmt_lib_ps_irq_cb(); */
@@ -312,105 +312,105 @@ static INT32 wmt_plat_dump_pin_conf(VOID)
 {
 	WMT_DBG_FUNC("[WMT-PLAT]=>dump wmt pin configuration start<=\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].desc) {
 		WMT_DBG_FUNC("LDO(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].desc));
 	} else
 		WMT_DBG_FUNC("LDO(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc) {
 		WMT_DBG_FUNC("PMU(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc));
 	} else
 		WMT_DBG_FUNC("PMU(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc) {
 		WMT_DBG_FUNC("PMUV28(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc));
 	} else
 		WMT_DBG_FUNC("PMUV28(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc) {
 		WMT_DBG_FUNC("RST(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc));
 	} else
 		WMT_DBG_FUNC("RST(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].desc) {
 		WMT_DBG_FUNC("BGF_EINT(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].desc));
 	} else
 		WMT_DBG_FUNC("BGF_EINT(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].desc) {
 		WMT_DBG_FUNC("BGF_EINT_NUM(%d)\n",
-				gpio_to_irq(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_num));
+				gpiod_to_irq(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].desc));
 	} else
 		WMT_DBG_FUNC("BGF_EINT_NUM(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].desc) {
 		WMT_DBG_FUNC("WIFI_EINT(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].desc));
 	} else
 		WMT_DBG_FUNC("WIFI_EINT(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].desc) {
 		WMT_DBG_FUNC("WIFI_EINT_NUM(%d)\n",
-				gpio_to_irq(gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].gpio_num));
+				gpiod_to_irq(gpio_ctrl_info.gpio_ctrl_state[GPIO_WIFI_EINT_PIN].desc));
 	} else
 		WMT_DBG_FUNC("WIFI_EINT_NUM(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc) {
 		WMT_DBG_FUNC("UART_RX(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc));
 	} else
 		WMT_DBG_FUNC("UART_RX(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].desc) {
 		WMT_DBG_FUNC("UART_TX(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].desc));
 	} else
 		WMT_DBG_FUNC("UART_TX(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].desc) {
 		WMT_DBG_FUNC("DAICLK(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].desc));
 	} else
 		WMT_DBG_FUNC("DAICLK(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].desc) {
 		WMT_DBG_FUNC("PCMOUT(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].desc));
 	} else
 		WMT_DBG_FUNC("PCMOUT(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].desc) {
 		WMT_DBG_FUNC("PCMIN(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].desc));
 	} else
 		WMT_DBG_FUNC("PCMIN(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].desc) {
 		WMT_DBG_FUNC("PCMSYNC(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].desc));
 	} else
 		WMT_DBG_FUNC("PCMSYNC(not defined)\n");
 #if defined(FM_DIGITAL_INPUT) || defined(FM_DIGITAL_OUTPUT)
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].desc) {
 		WMT_DBG_FUNC("I2S_CK(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].desc));
 	} else
 		WMT_DBG_FUNC("I2S_CK(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].desc) {
 		WMT_DBG_FUNC("I2S_WS(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].desc));
 	} else
 		WMT_DBG_FUNC("I2S_WS(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].desc) {
 		WMT_DBG_FUNC("I2S_DAT(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].desc));
 	} else
 		WMT_DBG_FUNC("I2S_DAT(not defined)\n");
 
@@ -418,15 +418,15 @@ static INT32 wmt_plat_dump_pin_conf(VOID)
 	WMT_DBG_FUNC("FM digital mode is not set, no need for I2S GPIOs\n");
 #endif
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].desc) {
 		WMT_DBG_FUNC("GPS_SYNC(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].desc));
 	} else
 		WMT_DBG_FUNC("GPS_SYNC(not defined)\n");
 
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].desc) {
 		WMT_DBG_FUNC("GPS_LNA(GPIO%d)\n",
-				gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_num);
+				WMT_GPIO_NUM(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].desc));
 	} else
 		WMT_DBG_FUNC("GPS_LNA(not defined)\n");
 
@@ -487,7 +487,7 @@ INT32 wmt_plat_eirq_ctrl(ENUM_PIN_ID id, ENUM_PIN_STATE state)
 	iret = -2;
 	switch (id) {
 	case PIN_BGF_EINT:
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_num) {
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].desc) {
 			if (PIN_STA_INIT == state) {
 				struct device_node *node;
 				INT32 ret = -EINVAL;
@@ -521,22 +521,22 @@ INT32 wmt_plat_eirq_ctrl(ENUM_PIN_ID id, ENUM_PIN_STATE state)
 		iret = 0;
 		break;
 	case PIN_ALL_EINT:
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_num) {
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].desc) {
 			if (PIN_STA_INIT == state) {
-				disable_irq_nosync(gpio_to_irq(gpio_ctrl_info.
-							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_num));
+				disable_irq_nosync(gpiod_to_irq(gpio_ctrl_info.
+							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].desc));
 				WMT_DBG_FUNC("WMT-PLAT:ALLInt (INIT but not used yet)\n");
 			} else if (PIN_STA_EINT_EN == state) {
-				enable_irq(gpio_to_irq(gpio_ctrl_info.
-							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_num));
+				enable_irq(gpiod_to_irq(gpio_ctrl_info.
+							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].desc));
 				WMT_DBG_FUNC("WMT-PLAT:ALLInt (EN but not used yet)\n");
 			} else if (PIN_STA_EINT_DIS == state) {
-				disable_irq_nosync(gpio_to_irq(gpio_ctrl_info.
-							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_num));
+				disable_irq_nosync(gpiod_to_irq(gpio_ctrl_info.
+							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].desc));
 				WMT_DBG_FUNC("WMT-PLAT:ALLInt (DIS but not used yet)\n");
 			} else {
-				disable_irq_nosync(gpio_to_irq(gpio_ctrl_info.
-							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_num));
+				disable_irq_nosync(gpiod_to_irq(gpio_ctrl_info.
+							gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].desc));
 				WMT_DBG_FUNC("WMT-PLAT:ALLInt (DEINIT but not used yet)\n");
 				/* de-init: nothing to do in ALPS, such as un-registration... */
 			}
@@ -576,7 +576,7 @@ INT32 wmt_plat_gpio_ctrl(ENUM_PIN_ID id, ENUM_PIN_STATE state)
 
 INT32 wmt_plat_ldo_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:LDO is not used\n");
 		return 0;
 	}
@@ -586,15 +586,15 @@ INT32 wmt_plat_ldo_ctrl(ENUM_PIN_STATE state)
 		/*set to gpio output low, disable pull */
 		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_state[GPIO_PULL_DIS]);
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:LDO init (out 0)\n");
 		break;
 	case PIN_STA_OUT_H:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_num, 1);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].desc, 1);
 		WMT_DBG_FUNC("WMT-PLAT:LDO (out 1)\n");
 		break;
 	case PIN_STA_OUT_L:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_LDO_EN_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:LDO (out 0)\n");
 		break;
 	case PIN_STA_IN_L:
@@ -614,7 +614,7 @@ INT32 wmt_plat_ldo_ctrl(ENUM_PIN_STATE state)
 
 INT32 wmt_plat_pmu_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc) {
 		WMT_ERR_FUNC("WMT-PLAT:PMU not define\n");
 		return -1;
 	}
@@ -624,34 +624,34 @@ INT32 wmt_plat_pmu_ctrl(ENUM_PIN_STATE state)
 		/*set to gpio output low, disable pull */
 		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_state[GPIO_PULL_DIS]);
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:PMU init (out %d)\n",
-				gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num));
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num) {
+				gpiod_get_raw_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc));
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc) {
 			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_state[GPIO_PULL_DIS]);
-			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num,
+			gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc,
 					0);
 		}
 		WMT_DBG_FUNC("WMT-PLAT:PMU init (out 0)\n");
 		break;
 
 	case PIN_STA_OUT_H:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num, 1);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc, 1);
 		WMT_DBG_FUNC("WMT-PLAT:PMU (out 1): %d\n",
-				gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num));
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num)
-			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num,
+				gpiod_get_raw_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc));
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc)
+			gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc,
 					1);
 		WMT_DBG_FUNC("WMT-PLAT:PMU (out 1)\n");
 		break;
 
 	case PIN_STA_OUT_L:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:PMU (out 0): %d\n",
-				gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_num));
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num)
-			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num,
+				gpiod_get_raw_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].desc));
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc)
+			gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc,
 					0);
 		WMT_DBG_FUNC("WMT-PLAT:PMU (out 0)\n");
 		break;
@@ -661,7 +661,7 @@ INT32 wmt_plat_pmu_ctrl(ENUM_PIN_STATE state)
 		/*set to gpio input low, pull down enable */
 		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 				gpio_ctrl_state[GPIO_COMBO_PMU_EN_PIN].gpio_state[GPIO_IN_PULLDOWN]);
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num)
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc)
 			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info, gpio_ctrl_info.
 					gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_state[GPIO_IN_PULLDOWN]);
 		WMT_DBG_FUNC("WMT-PLAT:PMU deinit (in pd)\n");
@@ -669,7 +669,7 @@ INT32 wmt_plat_pmu_ctrl(ENUM_PIN_STATE state)
 	case PIN_STA_SHOW:
 		WMT_INFO_FUNC("WMT-PLAT:PMU PIN_STA_SHOW start\n");
 		WMT_INFO_FUNC("WMT-PLAT:PMU out(%d)\n",
-				gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].gpio_num));
+				gpiod_get_raw_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_PMUV28_EN_PIN].desc));
 		WMT_INFO_FUNC("WMT-PLAT:PMU PIN_STA_SHOW end\n");
 		break;
 	default:
@@ -704,7 +704,7 @@ INT32 wmt_plat_rtc_ctrl(ENUM_PIN_STATE state)
 
 INT32 wmt_plat_rst_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc) {
 		WMT_ERR_FUNC("WMT-PLAT:RST not define\n");
 		return -1;
 	}
@@ -714,20 +714,20 @@ INT32 wmt_plat_rst_ctrl(ENUM_PIN_STATE state)
 		/*set to gpio output low, disable pull */
 		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_state[GPIO_PULL_DIS]);
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:RST init (out 0)\n");
 		break;
 
 	case PIN_STA_OUT_H:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num, 1);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc, 1);
 		WMT_DBG_FUNC("WMT-PLAT:RST (out 1): %d\n",
-				gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num));
+				gpiod_get_raw_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc));
 		break;
 
 	case PIN_STA_OUT_L:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:RST (out 0): %d\n",
-			gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num));
+			gpiod_get_raw_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc));
 		break;
 
 	case PIN_STA_IN_L:
@@ -740,7 +740,7 @@ INT32 wmt_plat_rst_ctrl(ENUM_PIN_STATE state)
 	case PIN_STA_SHOW:
 		WMT_INFO_FUNC("WMT-PLAT:RST PIN_STA_SHOW start\n");
 		WMT_INFO_FUNC("WMT-PLAT:RST out(%d)\n",
-				gpio_get_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].gpio_num));
+				gpiod_get_raw_value(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_RST_PIN].desc));
 		WMT_INFO_FUNC("WMT-PLAT:RST PIN_STA_SHOW end\n");
 		break;
 
@@ -754,7 +754,7 @@ INT32 wmt_plat_rst_ctrl(ENUM_PIN_STATE state)
 
 INT32 wmt_plat_bgf_eint_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_BGF_EINT_PIN].desc) {
 		WMT_INFO_FUNC("WMT-PLAT:BGF EINT not defined\n");
 		return 0;
 	}
@@ -831,7 +831,7 @@ INT32 wmt_plat_wifi_eint_ctrl(ENUM_PIN_STATE state)
 
 INT32 wmt_plat_all_eint_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_ALL_EINT_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:ALL EINT not defined\n");
 		return 0;
 	}
@@ -862,12 +862,12 @@ INT32 wmt_plat_all_eint_ctrl(ENUM_PIN_STATE state)
 
 INT32 wmt_plat_uart_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:UART TX not defined\n");
 		return 0;
 	}
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:UART RX not defined\n");
 		return 0;
 	}
@@ -883,8 +883,8 @@ INT32 wmt_plat_uart_ctrl(ENUM_PIN_STATE state)
 		break;
 	case PIN_STA_IN_L:
 	case PIN_STA_DEINIT:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num, 0);
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_UTXD_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:UART deinit (out 0)\n");
 		break;
 	case PIN_STA_IN_PU:
@@ -903,22 +903,22 @@ INT32 wmt_plat_pcm_ctrl(ENUM_PIN_STATE state)
 {
 	UINT32 normalPCMFlag = 0;
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAICLK_PIN].desc) {
 		WMT_INFO_FUNC("WMT-PLAT:PCM DAICLK not defined\n");
 		return 0;
 	}
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMOUT_PIN].desc) {
 		WMT_INFO_FUNC("WMT-PLAT:PCM DAIPCMOUT not defined\n");
 		return 0;
 	}
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAIPCMIN_PIN].desc) {
 		WMT_INFO_FUNC("WMT-PLAT:PCM DAIPCMIN not defined\n");
 		return 0;
 	}
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_PCM_DAISYNC_PIN].desc) {
 		WMT_INFO_FUNC("WMT-PLAT:PCM DAISYNC not defined\n");
 		return 0;
 	}
@@ -1020,17 +1020,17 @@ INT32 wmt_plat_i2s_ctrl(ENUM_PIN_STATE state)
 
 	UINT32 normalI2SFlag = 0;
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:I2S CK not defined\n");
 		return 0;
 	}
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:I2S WS not defined\n");
 		return 0;
 	}
 
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:DAT CK not defined\n");
 		return 0;
 	}
@@ -1039,7 +1039,7 @@ INT32 wmt_plat_i2s_ctrl(ENUM_PIN_STATE state)
 #if (MTK_WCN_CMB_MERGE_INTERFACE_SUPPORT)
 		/* Hardware support Merge IF function */
 #if defined(FM_DIGITAL_INPUT) || defined(FM_DIGITAL_OUTPUT)
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_num) {
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].desc) {
 			switch (state) {
 			case PIN_STA_INIT:
 			case PIN_STA_MUX:
@@ -1056,12 +1056,12 @@ INT32 wmt_plat_i2s_ctrl(ENUM_PIN_STATE state)
 				break;
 			case PIN_STA_IN_L:
 			case PIN_STA_DEINIT:
-				gpio_direction_output(gpio_ctrl_info.
-						gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_num, 0);
-				gpio_direction_output(gpio_ctrl_info.
-						gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].gpio_num, 0);
-				gpio_direction_output(gpio_ctrl_info.
-						gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].gpio_num, 0);
+				gpiod_direction_output_raw(gpio_ctrl_info.
+						gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].desc, 0);
+				gpiod_direction_output_raw(gpio_ctrl_info.
+						gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].desc, 0);
+				gpiod_direction_output_raw(gpio_ctrl_info.
+						gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].desc, 0);
 				WMT_DBG_FUNC("WMT-PLAT:<Merge IF>I2S deinit (out 0)\n");
 				break;
 			default:
@@ -1084,7 +1084,7 @@ INT32 wmt_plat_i2s_ctrl(ENUM_PIN_STATE state)
 
 	if (0 != normalI2SFlag) {
 #if defined(FM_DIGITAL_INPUT) || defined(FM_DIGITAL_OUTPUT)
-		if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_num) {
+		if (gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].desc) {
 			switch (state) {
 			case PIN_STA_INIT:
 			case PIN_STA_MUX:
@@ -1098,12 +1098,12 @@ INT32 wmt_plat_i2s_ctrl(ENUM_PIN_STATE state)
 				break;
 			case PIN_STA_IN_L:
 			case PIN_STA_DEINIT:
-				gpio_direction_output(gpio_ctrl_info.
-						gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].gpio_num, 0);
-				gpio_direction_output(gpio_ctrl_info.
-						gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].gpio_num, 0);
-				gpio_direction_output(gpio_ctrl_info.
-						gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].gpio_num, 0);
+				gpiod_direction_output_raw(gpio_ctrl_info.
+						gpio_ctrl_state[GPIO_COMBO_I2S_CK_PIN].desc, 0);
+				gpiod_direction_output_raw(gpio_ctrl_info.
+						gpio_ctrl_state[GPIO_COMBO_I2S_WS_PIN].desc, 0);
+				gpiod_direction_output_raw(gpio_ctrl_info.
+						gpio_ctrl_state[GPIO_COMBO_I2S_DAT_PIN].desc, 0);
 				WMT_DBG_FUNC("WMT-PLAT:<I2S IF>I2S deinit (out 0)\n");
 				break;
 			default:
@@ -1196,7 +1196,7 @@ INT32 wmt_plat_sdio_pin_ctrl(ENUM_PIN_STATE state)
 
 static INT32 wmt_plat_gps_sync_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].desc) {
 		WMT_INFO_FUNC("WMT-PLAT:GPS SYNC not defined\n");
 		return 0;
 	}
@@ -1206,7 +1206,7 @@ static INT32 wmt_plat_gps_sync_ctrl(ENUM_PIN_STATE state)
 	case PIN_STA_DEINIT:
 		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_state[GPIO_PULL_DIS]);
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_SYNC_PIN].desc, 0);
 		break;
 	case PIN_STA_MUX:
 		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
@@ -1222,19 +1222,19 @@ static INT32 wmt_plat_gps_sync_ctrl(ENUM_PIN_STATE state)
 
 static INT32 wmt_plat_gps_lna_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID != gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_num) {
+	if (gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].desc) {
 		switch (state) {
 		case PIN_STA_INIT:
 		case PIN_STA_DEINIT:
 			xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 					gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_state[GPIO_PULL_DIS]);
-			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_num, 0);
+			gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].desc, 0);
 			break;
 		case PIN_STA_OUT_H:
-			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_num, 1);
+			gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].desc, 1);
 			break;
 		case PIN_STA_OUT_L:
-			gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].gpio_num, 0);
+			gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_GPS_LNA_PIN].desc, 0);
 			break;
 		default:
 			WMT_WARN_FUNC("%d mode not defined for  gps lna pin !!!\n", state);
@@ -1277,7 +1277,7 @@ static INT32 wmt_plat_gps_lna_ctrl(ENUM_PIN_STATE state)
 
 static INT32 wmt_plat_uart_rx_ctrl(ENUM_PIN_STATE state)
 {
-	if (DEFAULT_PIN_ID == gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num) {
+	if (!gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc) {
 		WMT_DBG_FUNC("WMT-PLAT:UART RX not defined\n");
 		return 0;
 	}
@@ -1293,7 +1293,7 @@ static INT32 wmt_plat_uart_rx_ctrl(ENUM_PIN_STATE state)
 	case PIN_STA_DEINIT:
 		xd_pinctrl_select(gpio_ctrl_info.pinctrl_info,
 				gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_state[GPIO_PULL_DIS]);
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx deinit (out 0)\n");
 		break;
 	case PIN_STA_IN_NP:
@@ -1307,11 +1307,11 @@ static INT32 wmt_plat_uart_rx_ctrl(ENUM_PIN_STATE state)
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx input pull high\n");
 		break;
 	case PIN_STA_OUT_H:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num, 1);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc, 1);
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx output high\n");
 		break;
 	case PIN_STA_OUT_L:
-		gpio_direction_output(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].gpio_num, 0);
+		gpiod_direction_output_raw(gpio_ctrl_info.gpio_ctrl_state[GPIO_COMBO_URXD_PIN].desc, 0);
 		WMT_DBG_FUNC("WMT-PLAT:UART Rx deinit (out 0)\n");
 		break;
 	default:
