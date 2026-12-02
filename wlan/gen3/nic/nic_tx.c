@@ -1827,20 +1827,6 @@ WLAN_STATUS nicTxCmd(IN P_ADAPTER_T prAdapter, IN P_CMD_INFO_T prCmdInfo, IN UIN
 		}
 	}
 
-	/* TEMP bring-up trace: every command as it leaves for the chip */
-	if (prCmdInfo->eCmdType == COMMAND_TYPE_GENERAL_IOCTL ||
-	    prCmdInfo->eCmdType == COMMAND_TYPE_NETWORK_IOCTL) {
-		P_WIFI_CMD_T c = (P_WIFI_CMD_T) pucOutputBuf;
-
-		xd_trace("xd612 TXCMD cid=%02x seq=%u set=%u len=%u\n",
-			c->ucCID, c->ucSeqNum, c->ucSetQuery, u2OverallBufferLength);
-		if (xd_wlan_trace)
-			print_hex_dump(KERN_INFO, "xd612 TXCMD ", DUMP_PREFIX_OFFSET, 16, 1,
-			       pucOutputBuf, min_t(u32, u2OverallBufferLength, 600), false);
-	} else {
-		xd_trace("xd612 TX type=%d len=%u\n", prCmdInfo->eCmdType, u2OverallBufferLength);
-	}
-
 	/* <4> Write frame to data port */
 	HAL_WRITE_TX_PORT(prAdapter,
 			  (UINT_32) u2OverallBufferLength,

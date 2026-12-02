@@ -3249,13 +3249,11 @@ UINT_32 kalGetTxPendingCmdCount(IN P_GLUE_INFO_T prGlueInfo)
 
 /* static struct timer_list tickfn; */
 
-static void (*xd_tick_handler)(unsigned long);
-
-static void xd_tick_trampoline(struct timer_list *t)
+static void kalTimerCallback(struct timer_list *t)
 {
 	P_GLUE_INFO_T prGlueInfo = from_timer(prGlueInfo, t, tickfn);
 
-	xd_tick_handler((unsigned long)prGlueInfo);
+	prGlueInfo->pfnTickHandler((unsigned long)prGlueInfo);
 }
 
 VOID kalOsTimerInitialize(IN P_GLUE_INFO_T prGlueInfo, IN PVOID prTimerHandler)
@@ -3263,8 +3261,8 @@ VOID kalOsTimerInitialize(IN P_GLUE_INFO_T prGlueInfo, IN PVOID prTimerHandler)
 
 	ASSERT(prGlueInfo);
 
-	xd_tick_handler = prTimerHandler;
-	timer_setup(&prGlueInfo->tickfn, xd_tick_trampoline, 0);
+	prGlueInfo->pfnTickHandler = prTimerHandler;
+	timer_setup(&prGlueInfo->tickfn, kalTimerCallback, 0);
 }
 
 /* Todo */

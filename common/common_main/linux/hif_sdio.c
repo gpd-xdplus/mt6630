@@ -75,7 +75,7 @@
 ********************************************************************************
 */
 #if HIF_SDIO_SUPPORT_SUSPEND
-static void xd_eint_pm_hold(int hold);
+static void hif_sdio_eint_pm_hold(int hold);
 static INT32 hif_sdio_suspend(struct device *dev);
 
 static INT32 hif_sdio_resume(struct device *dev);
@@ -1647,7 +1647,7 @@ static INT32 hif_sdio_suspend(struct device *dev)
 #if HIF_SDIO_SUPPORT_WAKEUP
 	sdio_claim_host(func);
 #endif
-	xd_eint_pm_hold(1);
+	hif_sdio_eint_pm_hold(1);
 	HIF_SDIO_INFO_FUNC("set MMC_PM_KEEP_POWER ok\n");
 	return 0;
 }
@@ -1665,7 +1665,7 @@ static INT32 hif_sdio_resume(struct device *dev)
 	func = dev_to_sdio_func(dev);
 	sdio_release_host(func);
 #endif
-	xd_eint_pm_hold(0);
+	hif_sdio_eint_pm_hold(0);
 	HIF_SDIO_INFO_FUNC("do nothing\n");
 
 	return 0;
@@ -1952,40 +1952,15 @@ static VOID hif_sdio_irq(struct sdio_func *func)
 /* The MT6630 raises its interrupts on WIFI_EINT (GPIO2, active low), as the
  * vendor's MSDC consumed them; DAT1 alone goes quiet after init on 6.12.
  * Service it exactly as the SDIO core would: host claimed, per function. */
-static unsigned int xd_eint_irqs;
-module_param(xd_eint_irqs, uint, 0444);
-static int xd_eint_irq = -1;
+static int hif_sdio_eint_irq = -1;
 
-/*
- * Whether WIFI_EINT may wake the SoC: a PNO match, a beacon loss or traffic for
- * the station must reach a suspended host, as on any Android phone.
- */
-static bool xd_eint_wake = true;
-
-static int xd_eint_wake_set(const char *val, const struct kernel_param *kp)
-{
-	bool was = xd_eint_wake;
-	int ret = param_set_bool(val, kp);
-
-	if (ret || xd_eint_irq < 0 || was == xd_eint_wake)
-		return ret;
-	return xd_eint_wake ? enable_irq_wake(xd_eint_irq) : disable_irq_wake(xd_eint_irq);
-}
-
-static const struct kernel_param_ops xd_eint_wake_ops = {
-	.set = xd_eint_wake_set,
-	.get = param_get_bool,
-};
-module_param_cb(wifi_wake, &xd_eint_wake_ops, &xd_eint_wake, 0644);
-
-static irqreturn_t xd_eint_thread(int irq, void *data)
+static irqreturn_t hif_sdio_eint_thread(int irq, void *data)
 {
 	INT32 i, handled = 0;
 
 	u8 pending = 0;
 	int err = -ENODEV;
 
-	xd_eint_irqs++;
 	/* Only functions the card flags in CCCR INTx, as the SDIO core does: a
 	 * spurious call makes the wifi ISR mask its own interrupt. */
 	for (i = 0; i < CFG_CLIENT_COUNT; i++) {
@@ -2016,47 +1991,49 @@ static irqreturn_t xd_eint_thread(int irq, void *data)
 	return IRQ_HANDLED;
 }
 
-static void xd_eint_request(void)
+static void hif_sdio_eint_request(void)
 {
 	struct device_node *node;
 	int irq, ret;
+	bool wake;
 
-	if (xd_eint_irq >= 0)
+	if (hif_sdio_eint_irq >= 0)
 		return;
 	node = of_find_compatible_node(NULL, NULL, "mediatek,connectivity-combo");
 	irq = node ? irq_of_parse_and_map(node, 0) : 0;
+	wake = of_property_read_bool(node, "wakeup-source");
 	of_node_put(node);
 	if (irq <= 0) {
 		HIF_SDIO_ERR_FUNC("no WIFI_EINT in the combo node\n");
 		return;
 	}
-	ret = request_threaded_irq(irq, NULL, xd_eint_thread,
+	ret = request_threaded_irq(irq, NULL, hif_sdio_eint_thread,
 				   IRQF_ONESHOT | IRQF_TRIGGER_LOW, "WIFI-eint", NULL);
 	if (ret) {
 		HIF_SDIO_ERR_FUNC("WIFI_EINT request failed %d\n", ret);
 		return;
 	}
-	xd_eint_irq = irq;
-	if (xd_eint_wake && enable_irq_wake(irq))
+	hif_sdio_eint_irq = irq;
+	if (wake && enable_irq_wake(irq))
 		HIF_SDIO_WARN_FUNC("WIFI_EINT irq %d cannot wake\n", irq);
 	HIF_SDIO_INFO_FUNC("WIFI_EINT irq %d armed\n", irq);
 }
 
 /* The EINT thread must not reach a force-suspended host: keep it disabled
  * from the first function's suspend to the last function's resume. */
-static DEFINE_MUTEX(xd_eint_pm_lock);
-static int xd_eint_pm_holds;
+static DEFINE_MUTEX(hif_sdio_eint_pm_lock);
+static int hif_sdio_eint_pm_holds;
 
-static void xd_eint_pm_hold(int hold)
+static void hif_sdio_eint_pm_hold(int hold)
 {
-	mutex_lock(&xd_eint_pm_lock);
-	if (xd_eint_irq >= 0) {
-		if (hold && !xd_eint_pm_holds++)
-			disable_irq(xd_eint_irq);
-		else if (!hold && xd_eint_pm_holds && !--xd_eint_pm_holds)
-			enable_irq(xd_eint_irq);
+	mutex_lock(&hif_sdio_eint_pm_lock);
+	if (hif_sdio_eint_irq >= 0) {
+		if (hold && !hif_sdio_eint_pm_holds++)
+			disable_irq(hif_sdio_eint_irq);
+		else if (!hold && hif_sdio_eint_pm_holds && !--hif_sdio_eint_pm_holds)
+			enable_irq(hif_sdio_eint_irq);
 	}
-	mutex_unlock(&xd_eint_pm_lock);
+	mutex_unlock(&hif_sdio_eint_pm_lock);
 }
 
 /*!
@@ -2735,7 +2712,7 @@ EXPORT_SYMBOL(mtk_wcn_hif_sdio_bus_set_power);
 VOID mtk_wcn_hif_sdio_enable_irq(MTK_WCN_HIF_SDIO_CLTCTX ctx, MTK_WCN_BOOL enable)
 {
 	if (enable)
-		xd_eint_request();
+		hif_sdio_eint_request();
 	UINT8 probed_idx = CLTCTX_IDX(ctx);
 
 	if (unlikely(!CLTCTX_IDX_VALID(probed_idx))) {	/* invalid index in CLTCTX */

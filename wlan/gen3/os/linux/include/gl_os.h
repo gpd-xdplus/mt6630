@@ -444,6 +444,7 @@ struct _GLUE_INFO_T {
 #endif
 
 	struct timer_list tickfn;
+	void (*pfnTickHandler)(unsigned long);
 
 #if CFG_SUPPORT_EXT_CONFIG
 	UINT_16 au2ExtCfg[256];	/* NVRAM data buffer */

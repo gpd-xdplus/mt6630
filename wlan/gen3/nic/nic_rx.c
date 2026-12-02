@@ -3274,13 +3274,6 @@ restart:
 			}
 
 			u4RxAggLength = (CFG_RX_COALESCING_BUFFER_SIZE - u4RxAvailAggLen);
-			/* TEMP bring-up trace of each aggregated RX read */
-			xd_trace("xd612 RXAGG q=%u pkts=%u took=%u len=%u lens=%u,%u,%u,%u,%u,%u,%u,%u\n",
-				rxNum, u2RxPktNum, u4RxAggCount, u4RxAggLength,
-				prEnhDataStr->rRxInfo.u.au2Rx0Len[0], prEnhDataStr->rRxInfo.u.au2Rx0Len[1],
-				prEnhDataStr->rRxInfo.u.au2Rx0Len[2], prEnhDataStr->rRxInfo.u.au2Rx0Len[3],
-				prEnhDataStr->rRxInfo.u.au2Rx0Len[4], prEnhDataStr->rRxInfo.u.au2Rx0Len[5],
-				prEnhDataStr->rRxInfo.u.au2Rx0Len[6], prEnhDataStr->rRxInfo.u.au2Rx0Len[7]);
 			/* DBGLOG(RX, INFO, ("u4RxAggCount = %d, u4RxAggLength = %d\n", */
 			/* u4RxAggCount, u4RxAggLength)); */
 

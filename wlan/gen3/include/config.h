@@ -183,6 +183,9 @@
 /* 1: Enable SDIO TX enhance mode(Multiple frames in single BLOCK CMD)
  * 0(default): Disable
  */
+/* Shortest port write in bytes the SDIO host completes (mtk-sd: 16); 0: no padding. */
+#define CFG_SDIO_MIN_PORT_WRITE                      16
+
 #define CFG_SDIO_TX_AGG                              1
 
 /*!< 0: Disable this limitation

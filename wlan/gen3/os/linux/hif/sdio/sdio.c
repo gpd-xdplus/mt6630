@@ -267,16 +267,10 @@ void mtk_wcn_stp_debug_gpio_assert(UINT_32 dwIndex, UINT_32 dwMethod)
 
 #if MTK_WCN_HIF_SDIO
 
-/* TEMP bring-up counter: interrupts delivered to the wifi function. */
-static unsigned int xd_wlan_irqs;
-module_param(xd_wlan_irqs, uint, 0444);
-
 static INT_32 mtk_sdio_interrupt(MTK_WCN_HIF_SDIO_CLTCTX cltCtx)
 {
 	P_GLUE_INFO_T prGlueInfo = NULL;
 	INT_32 ret = 0;
-
-	xd_wlan_irqs++;
 
 	prGlueInfo = mtk_wcn_hif_sdio_get_drvdata(cltCtx);
 
@@ -796,8 +790,6 @@ BOOL kalDevRegRead(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, OUT PUINT
 		DBGLOG(HAL, ERROR, "sdio_readl() reports error: %x retry: %u\n", ret, ucRetryCount);
 	}
 
-	if (u4Register == 0x4)	/* TEMP: WHLPCR trace */
-		xd_trace("xd612 WHLPCR rd=%08x ret=%d\n", *pu4Value, ret);
 	return (ret) ? FALSE : TRUE;
 }				/* end of kalDevRegRead() */
 
@@ -815,8 +807,6 @@ BOOL kalDevRegRead(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, OUT PUINT
 /*----------------------------------------------------------------------------*/
 BOOL kalDevRegWrite(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Register, IN UINT_32 u4Value)
 {
-	if (u4Register == 0x4)	/* TEMP: WHLPCR trace */
-		xd_trace("xd612 WHLPCR wr=%08x\n", u4Value);
 	int ret = 0;
 	UINT_8 ucRetryCount = 0;
 
@@ -971,15 +961,6 @@ kalDevPortRead(IN P_GLUE_INFO_T prGlueInfo,
 * \retval FALSE         operation fail
 */
 /*----------------------------------------------------------------------------*/
-/* Bring-up traces; off by default, each line costs a console write. */
-bool xd_wlan_trace;
-module_param(xd_wlan_trace, bool, 0644);
-
-/* mtk-sd never completes a port write shorter than 16 bytes; pad with the
- * zero terminator that already follows the frame in the buffer. */
-static unsigned int xd_min_wr = 16;
-module_param(xd_min_wr, uint, 0644);
-
 BOOL
 kalDevPortWrite(IN P_GLUE_INFO_T prGlueInfo,
 		IN UINT_16 u2Port, IN UINT_32 u4Len, IN PUINT_8 pucBuf, IN UINT_32 u4ValidInBufSize)
@@ -1006,8 +987,11 @@ kalDevPortWrite(IN P_GLUE_INFO_T prGlueInfo,
 
 	ASSERT(u4Len <= u4ValidInBufSize);
 
-	if (count < xd_min_wr && xd_min_wr <= u4ValidInBufSize)
-		count = xd_min_wr;
+#if CFG_SDIO_MIN_PORT_WRITE
+	/* The zero terminator that follows the frame in the buffer is the padding. */
+	if (count < CFG_SDIO_MIN_PORT_WRITE && CFG_SDIO_MIN_PORT_WRITE <= u4ValidInBufSize)
+		count = CFG_SDIO_MIN_PORT_WRITE;
+#endif
 
 #if (MTK_WCN_HIF_SDIO == 0)
 	prSdioFunc = prHifInfo->func;
