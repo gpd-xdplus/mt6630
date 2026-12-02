@@ -13,6 +13,7 @@
 */
 
 #include <mtk_wcn_cmb_stub.h>
+#include <linux/clk.h>
 #include <linux/platform_device.h>
 
 #ifdef DFT_TAG
@@ -301,9 +302,15 @@ static DECLARE_WORK(wmt_detect_autoboot_work, wmt_detect_autoboot_fn);
 
 static int wmt_detect_probe(struct platform_device *pdev)
 {
+	struct clk *rtc32k;
 	int ret = 0;
 
 	WMT_DETECT_ERR_FUNC("platform name: %s\n", pdev->name);
+	/* The chip's sleep clock, on before PMU_EN; absent where the bootloader owns it. */
+	rtc32k = devm_clk_get_optional_enabled(&pdev->dev, "rtc32k");
+	if (IS_ERR(rtc32k)) {
+		return dev_err_probe(&pdev->dev, PTR_ERR(rtc32k), "no 32k clock\n");
+	}
 	ret = wmt_gpio_init(pdev);
 	if (-1 == ret)
 		WMT_DETECT_ERR_FUNC("gpio init fail ret:%d\n", ret);
