@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /* Android's 3.18 wakelock API on top of wakeup sources. */
 #ifndef XD612_COMPAT_WAKELOCK_H
 #define XD612_COMPAT_WAKELOCK_H

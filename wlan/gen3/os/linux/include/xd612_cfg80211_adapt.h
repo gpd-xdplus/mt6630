@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /* 6.12 cfg80211_ops signatures over the vendor 3.18 handlers: key ops gained
  * a link id, interface ops lost the flags pointer, frame registration became
  * a bitmap update. Instantiated once per ops table with its handler prefix. */

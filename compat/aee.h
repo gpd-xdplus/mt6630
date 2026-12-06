@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /* AEE (MTK exception engine) is not on mainline: reports become warnings. */
 #ifndef XD612_COMPAT_AEE_H
 #define XD612_COMPAT_AEE_H

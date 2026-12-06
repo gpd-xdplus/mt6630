@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /* Force-included for the wlan half: cfg80211 interfaces as the 3.18 driver
  * used them, bridged to 6.12. */
 #ifndef XD612_WLAN_COMPAT_H

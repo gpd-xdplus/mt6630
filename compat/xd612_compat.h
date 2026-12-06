@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /* Force-included: 3.18 interfaces that mainline removed, re-provided on
  * current primitives. Only additions live here; changed signatures are
  * fixed at the call sites. */
