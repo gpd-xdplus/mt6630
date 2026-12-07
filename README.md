@@ -7,7 +7,7 @@ MediaTek's MT6630 connectivity driver (Wi-Fi, Bluetooth, the WMT/STP core that b
 | `mtk_wmt.ko` | WMT/STP core: powers and boots the combo chip over SDIO, loads its ROM patches, Bluetooth character device |
 | `wlan_gen3.ko` | Wi-Fi (cfg80211), with the Android vendor commands, PNO, firmware roaming and WPA3-SAE |
 
-This is the driver the [GPD XD+ LineageOS port](https://github.com/Keyaku/gpd-xdplus-customrom) ships. The kernel it runs on is [`gpd-xdplus/linux-6.12`](https://github.com/gpd-xdplus/linux-6.12).
+This is the driver the [GPD XD+ LineageOS port](https://github.com/gpd-xdplus/gpd-xdplus-customrom) ships. The kernel it runs on is [`gpd-xdplus/linux-6.12`](https://github.com/gpd-xdplus/linux-6.12).
 
 ## Building
 
